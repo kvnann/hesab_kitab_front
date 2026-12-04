@@ -168,3 +168,74 @@ describe('isRetryableError', () => {
     expect(isRetryableError(new ApiError(409, 'Conflict'))).toBe(false);
   });
 });
+
+describe('request tracing', () => {
+  it('sends a request id and client headers, and reports failures with it', async () => {
+    const onFailure = vi.fn();
+    const fetchFn = vi
+      .fn()
+      .mockResolvedValue(jsonResponse(400, { message: ['property bogus should not exist'] }));
+    const client = createHttpClient({
+      baseUrl: 'http://api',
+      fetchFn,
+      getAccessToken: () => 't',
+      refreshTokens: vi.fn(),
+      onSessionExpired: vi.fn(),
+      newRequestId: () => 'req-00000001',
+      clientHeaders: () => ({ 'X-App-Version': '1.0.0' }),
+      onFailure,
+    });
+
+    const error = (await client
+      .request('POST', '/wagons?x=1', { bogus: 1 })
+      .catch((e: unknown) => e)) as ApiError;
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.requestId).toBe('req-00000001');
+
+    const [, init] = fetchFn.mock.calls[0]!;
+    expect(init.headers['X-Request-Id']).toBe('req-00000001');
+    expect(init.headers['X-App-Version']).toBe('1.0.0');
+    expect(onFailure).toHaveBeenCalledWith({
+      method: 'POST',
+      path: '/wagons',
+      status: 400,
+      requestId: 'req-00000001',
+      message: 'property bogus should not exist',
+    });
+  });
+
+  it('reports network failures and rethrows the original error', async () => {
+    const onFailure = vi.fn();
+    const networkError = new TypeError('Network request failed');
+    const client = createHttpClient({
+      baseUrl: 'http://api',
+      fetchFn: vi.fn().mockRejectedValue(networkError),
+      getAccessToken: () => null,
+      refreshTokens: vi.fn(),
+      onSessionExpired: vi.fn(),
+      newRequestId: () => 'req-00000002',
+      onFailure,
+    });
+
+    await expect(client.request('GET', '/contacts')).rejects.toBe(networkError);
+    expect(onFailure).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 0, path: '/contacts', requestId: 'req-00000002' }),
+    );
+  });
+
+  it('keeps working when the failure reporter throws', async () => {
+    const client = createHttpClient({
+      baseUrl: 'http://api',
+      fetchFn: vi.fn().mockResolvedValue(jsonResponse(500, { message: 'x' })),
+      getAccessToken: () => null,
+      refreshTokens: vi.fn(),
+      onSessionExpired: vi.fn(),
+      onFailure: () => {
+        throw new Error('reporter broke');
+      },
+    });
+    const error = (await client.request('GET', '/cash').catch((e: unknown) => e)) as ApiError;
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.status).toBe(500);
+  });
+});

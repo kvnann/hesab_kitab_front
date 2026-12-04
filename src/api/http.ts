@@ -5,10 +5,19 @@ export class ApiError extends Error {
   constructor(
     public readonly status: number,
     message: string,
+    public readonly requestId: string | null = null,
   ) {
     super(message);
     this.name = 'ApiError';
   }
+}
+
+export interface RequestFailure {
+  method: string;
+  path: string;
+  status: number;
+  requestId: string;
+  message: string;
 }
 
 const RETRYABLE_STATUSES = new Set([401, 408, 429]);
@@ -24,6 +33,9 @@ export interface HttpClientDeps {
   getAccessToken: () => string | null;
   refreshTokens: () => Promise<boolean>;
   onSessionExpired: () => void;
+  newRequestId?: () => string;
+  clientHeaders?: () => Record<string, string>;
+  onFailure?: (failure: RequestFailure) => void;
 }
 
 export interface HttpClient {
@@ -38,23 +50,56 @@ function extractMessage(payload: unknown): string | null {
   return null;
 }
 
+function pathOnly(path: string): string {
+  return path.split('?')[0] ?? path;
+}
+
 export function createHttpClient(deps: HttpClientDeps): HttpClient {
   const fetchFn = deps.fetchFn ?? fetch;
   let refreshInFlight: Promise<boolean> | null = null;
 
-  async function doFetch(method: string, path: string, body?: unknown): Promise<Response> {
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  function report(failure: RequestFailure): void {
+    try {
+      deps.onFailure?.(failure);
+    } catch {
+      return;
+    }
+  }
+
+  async function doFetch(
+    method: string,
+    path: string,
+    requestId: string,
+    body?: unknown,
+  ): Promise<Response> {
+    const headers: Record<string, string> = {
+      ...deps.clientHeaders?.(),
+      'Content-Type': 'application/json',
+    };
+    if (requestId) headers['X-Request-Id'] = requestId;
     const token = deps.getAccessToken();
     if (token) headers.Authorization = `Bearer ${token}`;
-    return fetchFn(`${deps.baseUrl}${path}`, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    try {
+      return await fetchFn(`${deps.baseUrl}${path}`, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    } catch (error) {
+      report({
+        method,
+        path: pathOnly(path),
+        status: 0,
+        requestId,
+        message: error instanceof Error ? error.message : 'Network request failed',
+      });
+      throw error;
+    }
   }
 
   async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-    let response = await doFetch(method, path, body);
+    let requestId = deps.newRequestId?.() ?? '';
+    let response = await doFetch(method, path, requestId, body);
 
     if (response.status === 401 && !path.startsWith('/auth/')) {
       refreshInFlight ??= deps.refreshTokens().finally(() => {
@@ -65,18 +110,40 @@ export function createHttpClient(deps: HttpClientDeps): HttpClient {
         deps.onSessionExpired();
         throw new ApiError(401, getTranslations().errors.sessionExpired);
       }
-      response = await doFetch(method, path, body);
+      requestId = deps.newRequestId?.() ?? '';
+      response = await doFetch(method, path, requestId, body);
     }
 
     if (response.status === 204) return undefined as T;
 
     const text = await response.text();
-    const payload: unknown = text ? JSON.parse(text) : undefined;
+    let payload: unknown;
+    try {
+      payload = text ? JSON.parse(text) : undefined;
+    } catch (error) {
+      report({
+        method,
+        path: pathOnly(path),
+        status: response.status,
+        requestId,
+        message: 'Response was not JSON',
+      });
+      throw error;
+    }
 
     if (!response.ok) {
+      const serverMessage = extractMessage(payload);
+      report({
+        method,
+        path: pathOnly(path),
+        status: response.status,
+        requestId,
+        message: serverMessage ?? `HTTP ${response.status}`,
+      });
       throw new ApiError(
         response.status,
-        extractMessage(payload) ?? getTranslations().errors.requestFailed(response.status),
+        serverMessage ?? getTranslations().errors.requestFailed(response.status),
+        requestId || null,
       );
     }
     return payload as T;

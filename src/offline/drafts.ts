@@ -2,10 +2,11 @@ import { File, Paths } from 'expo-file-system';
 import { useMemo } from 'react';
 import { create } from 'zustand';
 import { transactionsApi, wagonsApi } from '../api/endpoints';
-import { isRetryableError } from '../api/http';
+import { ApiError, isRetryableError } from '../api/http';
 import { useAuthStore } from '../auth/store';
 import { queryClient } from '../features/queryClient';
 import { getTranslations } from '../i18n';
+import { log } from '../logging/logger';
 import { newClientId } from '../utils/id';
 import type { DraftPayload } from './effects';
 import { isOnlineNow } from './network';
@@ -36,6 +37,7 @@ export const useDraftsStore = create<DraftsStore>(() => ({
 }));
 
 const DRAFTS_FILE = 'offline-drafts.json';
+const BROKEN_DRAFTS_FILE = 'offline-drafts.broken.json';
 const SYNC_NOTICE_MS = 6000;
 
 function draftsFile(): File {
@@ -47,18 +49,46 @@ function persist(drafts: Draft[]): void {
     const file = draftsFile();
     if (!file.exists) file.create();
     file.write(JSON.stringify(drafts));
-  } catch {
+  } catch (error) {
+    log.error('drafts_save_failed', '', { error, details: { count: drafts.length } });
+  }
+}
+
+function keepBrokenCopy(text: string): void {
+  try {
+    const file = new File(Paths.document, BROKEN_DRAFTS_FILE);
+    if (!file.exists) file.create();
+    file.write(text);
+  } catch (error) {
+    log.error('drafts_backup_failed', '', { error });
   }
 }
 
 export async function hydrateDrafts(): Promise<void> {
+  let text = '';
   try {
     const file = draftsFile();
     if (!file.exists) return;
-    const parsed = JSON.parse(await file.text()) as Draft[];
-    if (Array.isArray(parsed)) useDraftsStore.setState({ drafts: parsed.map(withClientId) });
-  } catch {
+    text = await file.text();
+    const parsed = JSON.parse(text) as Draft[];
+    if (Array.isArray(parsed)) {
+      useDraftsStore.setState({ drafts: parsed.map(withClientId) });
+    } else {
+      keepBrokenCopy(text);
+      log.error('drafts_unreadable', 'Drafts file is not a list', { details: { size: text.length } });
+    }
+  } catch (error) {
+    if (text) keepBrokenCopy(text);
+    log.error('drafts_load_failed', '', { error, details: { size: text.length } });
   }
+}
+
+function describeDraft(draft: Draft): { kind: string; draftId: string; clientId: string | null } {
+  const clientId =
+    draft.kind === 'transaction' || draft.kind === 'wagon'
+      ? (draft.body.id ?? null)
+      : draft.wagon.id;
+  return { kind: draft.kind, draftId: draft.id, clientId };
 }
 
 useDraftsStore.subscribe((state, previous) => {
@@ -131,6 +161,12 @@ export function updateDraft(id: string, payload: DraftPayload): void {
 }
 
 export function removeDraft(id: string): void {
+  const draft = findDraft(id);
+  if (draft) {
+    log.info('draft_discarded', 'Offline draft deleted by the user', {
+      details: { ...describeDraft(draft), state: draft.state, createdAt: draft.createdAt },
+    });
+  }
   useDraftsStore.setState((state) => ({
     drafts: state.drafts.filter((draft) => draft.id !== id),
   }));
@@ -187,13 +223,30 @@ export async function syncDrafts(): Promise<void> {
     try {
       await send(draft);
       uploadedCount += 1;
+      log.info('draft_uploaded', 'Offline draft uploaded', {
+        details: { ...describeDraft(draft), createdAt: draft.createdAt },
+      });
       useDraftsStore.setState((state) => ({
         drafts: state.drafts.filter((item) => item.id !== draft.id),
         uploaded: [{ ...draft, uploadedAt: new Date().toISOString() }, ...state.uploaded],
       }));
     } catch (error) {
-      if (isRetryableError(error) || !(error instanceof Error)) break;
+      if (isRetryableError(error) || !(error instanceof Error)) {
+        log.info('draft_upload_paused', 'Upload paused, will retry', {
+          error,
+          details: describeDraft(draft),
+          requestId: error instanceof ApiError ? error.requestId : null,
+        });
+        break;
+      }
       failedCount += 1;
+      log.warn('draft_rejected', error.message, {
+        details: {
+          ...describeDraft(draft),
+          status: error instanceof ApiError ? error.status : null,
+        },
+        requestId: error instanceof ApiError ? error.requestId : null,
+      });
       useDraftsStore.setState((state) => ({
         drafts: state.drafts.map((item) =>
           item.id === draft.id ? { ...item, state: 'failed', error: error.message } : item,

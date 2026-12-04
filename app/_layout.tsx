@@ -7,7 +7,11 @@ import {
 } from '@expo-google-fonts/plus-jakarta-sans';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { NavigationBar } from 'expo-navigation-bar';
-import { Stack } from 'expo-router';
+import {
+  ErrorBoundary as RouterErrorBoundary,
+  Stack,
+  type ErrorBoundaryProps,
+} from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
@@ -20,10 +24,20 @@ import { hydrateLanguage } from '../src/i18n/persistence';
 import { ThemeTransition } from '../src/components/themeTransition';
 import { TopNotice } from '../src/components/topNotice';
 import { queryClient } from '../src/features/queryClient';
+import { log, startLogging } from '../src/logging/logger';
 import { hydrateDrafts, syncDrafts } from '../src/offline/drafts';
 import { startOfflineSupport } from '../src/offline/start';
 
+startLogging();
 startOfflineSupport();
+
+export function ErrorBoundary(props: ErrorBoundaryProps) {
+  const { error } = props;
+  useEffect(() => {
+    log.error('render_crash', '', { error });
+  }, [error]);
+  return <RouterErrorBoundary {...props} />;
+}
 
 export default function RootLayout() {
   const { colors } = useTheme();

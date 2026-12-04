@@ -1,6 +1,7 @@
 import { apiBaseUrl, isRejectedRefresh } from '../api/client';
 import { authApi, usersApi } from '../api/endpoints';
 import type { AuthTokens } from '../api/types';
+import { clientHeaders, log, newRequestId } from '../logging/logger';
 import { readCachedUser, useAuthStore } from './store';
 import { tokenStorage } from './token-storage';
 
@@ -14,7 +15,11 @@ export async function bootstrapSession(): Promise<void> {
   try {
     const response = await fetch(`${apiBaseUrl}/auth/refresh`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        ...clientHeaders(),
+        'Content-Type': 'application/json',
+        'X-Request-Id': newRequestId(),
+      },
       body: JSON.stringify({ refreshToken }),
     });
     if (isRejectedRefresh(response.status)) {
@@ -27,7 +32,10 @@ export async function bootstrapSession(): Promise<void> {
     const user = await usersApi.me();
     store.setUser(user);
     store.markAuthed();
-  } catch {
+  } catch (error) {
+    log.info('session_restore_offline', 'Session restore failed, using the cached user', {
+      error,
+    });
     const cached = store.user ?? (await readCachedUser());
     if (!cached) {
       useAuthStore.setState({ status: 'guest' });
