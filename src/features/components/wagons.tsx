@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
-import { LayoutAnimation, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Collapsible, TurningChevron, useOpenProgress } from '../../components/collapsible';
 import type { Wagon, WagonLocation } from '../../api/types';
 import { AmountText, GlassCard, PrimaryButton, Segmented } from '../../components/ui';
 import { PressScale } from '../../components/press';
@@ -262,6 +263,7 @@ export function WagonCard({
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [expanded, setExpanded] = useState(false);
+  const progress = useOpenProgress(expanded);
 
   if (onSelect) {
     return (
@@ -287,7 +289,6 @@ export function WagonCard({
   }
 
   function toggle() {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setExpanded((value) => !value);
   }
 
@@ -304,20 +305,16 @@ export function WagonCard({
           wagon={wagon}
           badge={badge}
           trailing={
-            <Ionicons
-              name={expanded ? 'chevron-up' : 'chevron-down'}
-              size={16}
-              color={colors.text.tertiary}
-            />
+            <TurningChevron progress={progress} color={colors.text.tertiary} />
           }
         />
       </Pressable>
 
-      {expanded ? (
+      <Collapsible open={expanded} progress={progress}>
         <View style={{ paddingTop: 20 }}>
           <WagonDetails wagon={wagon} onEdit={onPress} onChangeLocation={onChangeLocation} />
         </View>
-      ) : null}
+      </Collapsible>
     </GlassCard>
   );
 }
