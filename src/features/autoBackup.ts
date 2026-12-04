@@ -1,20 +1,30 @@
-import { Directory, File, Paths } from 'expo-file-system';
-import { Alert, Platform } from 'react-native';
+import { File, type Directory } from 'expo-file-system';
+import { Platform } from 'react-native';
 import { create } from 'zustand';
 import { backupApi } from '../api/endpoints';
+import type { BackupFile } from '../api/types';
 import { useAuthStore } from '../auth/store';
-import { getTranslations } from '../i18n';
+import { forgetLogFolders } from '../logging/localLogs';
+import { log } from '../logging/logger';
+import { appVersion, platformLabel } from '../utils/appInfo';
 import { toIsoDate, todayIso } from '../utils/date';
 import { readPreference, writePreference } from '../utils/preference';
+import {
+  appStorageFolder,
+  childFolder,
+  pickAndroidFolder,
+  replaceFile,
+  resolveBackupRoot,
+  saveAndroidFolder,
+  type BackupLocation,
+} from './backupFolder';
+import { backupFileName, isLegacyBackupOf, userFolderName } from './backupPaths';
 
+export type { BackupLocation } from './backupFolder';
 
 const DEBOUNCE_MS = 4000;
-const FOLDER_NAME = 'Backups';
-const ANDROID_FOLDER_KEY = 'hesab_kitab.backup_folder';
-const INTERNAL = 'internal';
 const lastSavedKey = (userId: string) => `hesab_kitab.backup_last.${userId}`;
-
-export type BackupLocation = 'files-app' | 'picked-folder' | 'app-storage';
+const movedKey = (userId: string) => `hesab_kitab.backup_moved.${userId}`;
 
 interface AutoBackupState {
   lastSavedAt: string | null;
@@ -28,72 +38,73 @@ export const useAutoBackupStore = create<AutoBackupState>(() => ({
   failed: false,
 }));
 
-export function backupFileName(username: string, day: string): string {
-  const safeName = username.replace(/[^A-Za-z0-9_-]/g, '_');
-  return `hesab-kitab-${safeName}-${day}.json`;
+type PendingDraftsProvider = (userId: string) => unknown[];
+let pendingDraftsOf: PendingDraftsProvider = () => [];
+
+export function setPendingDraftsProvider(provider: PendingDraftsProvider): void {
+  pendingDraftsOf = provider;
 }
 
-function appStorageFolder(): Directory {
-  const dir = new Directory(Paths.document, FOLDER_NAME);
-  dir.create({ intermediates: true, idempotent: true });
-  return dir;
+export function withDeviceDetails(backup: BackupFile, userId: string): BackupFile {
+  return {
+    ...backup,
+    device: { savedAt: new Date().toISOString(), appVersion, platform: platformLabel },
+    pendingDrafts: pendingDraftsOf(userId),
+  };
 }
 
-function askForAndroidFolder(): Promise<boolean> {
-  const t = getTranslations().backup;
-  return new Promise((resolve) => {
-    Alert.alert(t.folderPromptTitle, t.folderPromptMessage, [
-      { text: t.folderPromptSkip, style: 'cancel', onPress: () => resolve(false) },
-      { text: t.folderPromptChoose, onPress: () => resolve(true) },
-    ]);
-  });
-}
-
-async function pickAndroidFolder(): Promise<string | null> {
+async function moveLegacyFiles(
+  root: Directory,
+  userDir: Directory,
+  userId: string,
+  username: string,
+): Promise<void> {
+  if ((await readPreference(movedKey(userId))) !== null) return;
   try {
-    const picked = await Directory.pickDirectoryAsync();
-    return picked.uri;
-  } catch {
-    return null;
+    const legacy = root
+      .list()
+      .filter(
+        (entry): entry is File => entry instanceof File && isLegacyBackupOf(entry.name, username),
+      );
+    for (const file of legacy) {
+      await file.move(userDir).catch((error: unknown) => {
+        log.warn('backup_move_failed', 'Could not move an old backup into the user folder', {
+          error,
+          details: { file: file.name },
+        });
+      });
+    }
+  } catch (error) {
+    log.warn('backup_move_failed', 'Could not list old backups', { error });
   }
-}
-
-async function resolveFolder(): Promise<{ dir: Directory; location: BackupLocation }> {
-  if (Platform.OS !== 'android') {
-    return { dir: appStorageFolder(), location: 'files-app' };
-  }
-  let stored = await readPreference(ANDROID_FOLDER_KEY);
-  if (stored === null) {
-    const wants = await askForAndroidFolder();
-    stored = (wants ? await pickAndroidFolder() : null) ?? INTERNAL;
-    await writePreference(ANDROID_FOLDER_KEY, stored);
-  }
-  if (stored === INTERNAL) return { dir: appStorageFolder(), location: 'app-storage' };
-  return { dir: new Directory(stored), location: 'picked-folder' };
-}
-
-function writeInto(dir: Directory, name: string, json: string): void {
-  const existing = dir.list().find((entry) => entry instanceof File && entry.name === name);
-  if (existing) existing.delete();
-  const file = dir.createFile(name, 'application/json');
-  file.write(json);
+  await writePreference(movedKey(userId), new Date().toISOString());
 }
 
 async function backupOnce(): Promise<void> {
   const { status, user } = useAuthStore.getState();
   if (status !== 'authed' || !user) return;
 
-  const backup = await backupApi.create();
+  const backup = withDeviceDetails(await backupApi.create(), user.id);
   const json = JSON.stringify(backup, null, 2);
   const name = backupFileName(user.username, todayIso());
 
-  const target = await resolveFolder();
-  let location = target.location;
+  const root = await resolveBackupRoot({ prompt: true });
+  let location = root.location;
   try {
-    writeInto(target.dir, name, json);
+    const userDir = childFolder(root.dir, userFolderName(user.username));
+    await moveLegacyFiles(root.dir, userDir, user.id, user.username);
+    replaceFile(userDir, name, 'application/json', json);
   } catch (error) {
-    if (target.location !== 'picked-folder') throw error;
-    writeInto(appStorageFolder(), name, json);
+    if (root.location !== 'picked-folder') throw error;
+    log.warn('backup_folder_unavailable', 'Chosen backup folder failed, saved in app storage', {
+      error,
+    });
+    replaceFile(
+      childFolder(appStorageFolder(), userFolderName(user.username)),
+      name,
+      'application/json',
+      json,
+    );
     location = 'app-storage';
   }
 
@@ -113,7 +124,8 @@ export function runAutoBackup(): Promise<void> {
     return running;
   }
   running = backupOnce()
-    .catch(() => {
+    .catch((error: unknown) => {
+      log.warn('auto_backup_failed', 'Automatic backup failed', { error });
       useAutoBackupStore.setState({ failed: true });
     })
     .finally(() => {
@@ -155,7 +167,8 @@ export async function chooseAndroidBackupFolder(): Promise<boolean> {
   if (Platform.OS !== 'android') return false;
   const uri = await pickAndroidFolder();
   if (!uri) return false;
-  await writePreference(ANDROID_FOLDER_KEY, uri);
+  await saveAndroidFolder(uri);
+  forgetLogFolders();
   await runAutoBackup();
   return true;
 }

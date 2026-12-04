@@ -5,6 +5,7 @@ import {
   batchFor,
   cleanDetails,
   errorParts,
+  formatLogLine,
   makeEntry,
   pushEntry,
   toSent,
@@ -120,5 +121,16 @@ describe('errorParts', () => {
     expect(parts.name).toBe('TypeError');
     expect(errorParts('plain').message).toBe('plain');
     expect(errorParts(42).message).toBe('Unknown error');
+  });
+});
+
+describe('formatLogLine', () => {
+  it('writes one JSON line without local ids, with the app version', () => {
+    const line = formatLogLine(entry('warn', 'u1'), '1.2.3');
+    expect(line).not.toContain('\n');
+    const parsed = JSON.parse(line) as Record<string, unknown>;
+    expect(parsed).toMatchObject({ level: 'warn', event: 'test_event', appVersion: '1.2.3' });
+    expect(parsed).not.toHaveProperty('id');
+    expect(parsed).not.toHaveProperty('userId');
   });
 });

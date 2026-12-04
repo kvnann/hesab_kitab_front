@@ -107,3 +107,7 @@ export function errorParts(error: unknown): { message: string; stack: string | n
   }
   return { message: typeof error === 'string' ? error : 'Unknown error', stack: null, name: 'NonError' };
 }
+
+export function formatLogLine(entry: LogEntry, appVersion: string): string {
+  return JSON.stringify({ ...toSent(entry), appVersion });
+}

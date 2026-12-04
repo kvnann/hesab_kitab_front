@@ -4,7 +4,8 @@ import { backupApi } from '../api/endpoints';
 import { ApiError } from '../api/http';
 import type { BackupFile, RestoreResult } from '../api/types';
 import { getTranslations } from '../i18n';
-import { scheduleAutoBackup } from './autoBackup';
+import { useAuthStore } from '../auth/store';
+import { scheduleAutoBackup, withDeviceDetails } from './autoBackup';
 import { parseBackupText, type BackupFileSummary } from './backupFile';
 import { queryClient } from './queryClient';
 
@@ -21,7 +22,9 @@ function fileNameFor(exportedAt: string): string {
 }
 
 export async function createAndShareBackup(): Promise<BackupResult> {
-  const backup = await backupApi.create();
+  const exported = await backupApi.create();
+  const userId = useAuthStore.getState().user?.id;
+  const backup = userId ? withDeviceDetails(exported, userId) : exported;
   const fileName = fileNameFor(backup.exportedAt);
 
   const file = new File(Paths.cache, fileName);

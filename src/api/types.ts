@@ -126,11 +126,23 @@ export interface BackupFile {
   format: 'hesab-kitab-backup';
   version: number;
   exportedAt: string;
-  user: { username: string; fullName: string; note: string | null };
+  user: { id?: string; username: string; fullName: string; note: string | null; createdAt?: string };
+  summary?: {
+    cash: number;
+    theyOweUs: number;
+    weOweThem: number;
+    openWagons: number;
+    closedWagons: number;
+    firstOperationDate: string | null;
+    lastOperationDate: string | null;
+  };
   contacts: Contact[];
   wagons: Wagon[];
   transactions: Transaction[];
-  counts: { contacts: number; wagons: number; transactions: number };
+  counts: { contacts: number; wagons: number; transactions: number; historyEntries?: number };
+  history?: { days: number; since: string; truncated: boolean; entries: unknown[] };
+  device?: { savedAt: string; appVersion: string; platform: string };
+  pendingDrafts?: unknown[];
 }
 
 export interface RestoreResult {

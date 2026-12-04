@@ -353,9 +353,11 @@ export const en: Translations = {
     lastSaved: (date, time) => `Last backup: ${date}, ${time}`,
     notYet: 'No automatic backup yet',
     failed: 'The last automatic backup failed — it will retry on the next change',
-    locationFilesApp: 'Location: Files → On My iPhone → Hesab Kitab → Backups',
-    locationPicked: 'Location: the folder you chose',
-    locationApp: 'Location: app storage',
+    contents:
+      'Each backup holds all your records, totals, the last 31 days of change history and drafts not uploaded yet. The app’s logs are kept for 30 days in the same folder, under logs.',
+    locationFilesApp: (folder) => `Location: Files → On My iPhone → Hesab Kitab → Backups → ${folder}`,
+    locationPicked: (folder) => `Location: the folder you chose → ${folder}`,
+    locationApp: (folder) => `Location: app storage → Backups → ${folder}`,
     chooseFolder: 'Choose folder',
     folderPromptTitle: 'Automatic backup',
     folderPromptMessage:

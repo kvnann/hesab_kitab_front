@@ -13,6 +13,7 @@ import {
   Segmented,
 } from '../../src/components/ui';
 import { createAndShareBackup, pickBackupFile, restoreBackup } from '../../src/features/backup';
+import { userFolderName } from '../../src/features/backupPaths';
 import {
   chooseAndroidBackupFolder,
   useAutoBackupStore,
@@ -181,11 +182,13 @@ function AutoBackupCard() {
   const { colors, type } = useTheme();
   const { t } = useI18n();
   const { lastSavedAt, location, failed } = useAutoBackupStore();
+  const username = useAuthStore((state) => state.user?.username ?? '');
+  const folder = userFolderName(username);
 
   const locationText: Record<BackupLocation, string> = {
-    'files-app': t.backup.locationFilesApp,
-    'picked-folder': t.backup.locationPicked,
-    'app-storage': t.backup.locationApp,
+    'files-app': t.backup.locationFilesApp(folder),
+    'picked-folder': t.backup.locationPicked(folder),
+    'app-storage': t.backup.locationApp(folder),
   };
   const saved = lastSavedAt ? new Date(lastSavedAt) : null;
   const status = saved
@@ -207,6 +210,9 @@ function AutoBackupCard() {
       </View>
       <Text style={[type.secondary, { color: colors.text.secondary, lineHeight: 18 }]}>
         {t.backup.autoDescription}
+      </Text>
+      <Text style={[type.secondary, { color: colors.text.secondary, lineHeight: 18 }]}>
+        {t.backup.contents}
       </Text>
       <Text style={[type.secondary, { lineHeight: 18 }]}>{status}</Text>
       {location ? (

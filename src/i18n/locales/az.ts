@@ -361,9 +361,11 @@ export const az = {
     lastSaved: (date: string, time: string) => `Son nüsxə: ${date}, ${time}`,
     notYet: 'Hələ avtomatik nüsxə yaradılmayıb',
     failed: 'Son avtomatik nüsxə alınmadı — növbəti dəyişiklikdə yenidən cəhd ediləcək',
-    locationFilesApp: 'Yer: Fayllar → iPhone-da → Hesab Kitab → Backups',
-    locationPicked: 'Yer: seçdiyiniz qovluq',
-    locationApp: 'Yer: tətbiqin daxili yaddaşı',
+    contents:
+      'Nüsxədə bütün qeydlər, yekunlar, son 31 günün dəyişiklik tarixçəsi və hələ yüklənməmiş qaralamalar olur. Tətbiqin qeydləri (loglar) eyni qovluqda, logs bölməsində 30 gün saxlanılır.',
+    locationFilesApp: (folder: string) => `Yer: Fayllar → iPhone-da → Hesab Kitab → Backups → ${folder}`,
+    locationPicked: (folder: string) => `Yer: seçdiyiniz qovluq → ${folder}`,
+    locationApp: (folder: string) => `Yer: tətbiqin daxili yaddaşı → Backups → ${folder}`,
     chooseFolder: 'Qovluq seç',
     folderPromptTitle: 'Avtomatik ehtiyat nüsxə',
     folderPromptMessage:

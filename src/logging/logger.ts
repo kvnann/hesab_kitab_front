@@ -1,10 +1,10 @@
-import Constants from 'expo-constants';
 import { File, Paths } from 'expo-file-system';
-import { AppState, Platform } from 'react-native';
+import { AppState } from 'react-native';
 import { resolveApiUrl } from '../api/config';
 import type { RequestFailure } from '../api/http';
 import { useAuthStore } from '../auth/store';
 import { useNetworkStore } from '../offline/network';
+import { appVersion, platformLabel } from '../utils/appInfo';
 import { newClientId } from '../utils/id';
 import {
   batchFor,
@@ -17,6 +17,7 @@ import {
   type LogEntry,
   type LogLevel,
 } from './entries';
+import { saveLocalLog } from './localLogs';
 
 const LOG_FILE = 'app-logs.json';
 const FLUSH_DELAY_MS = 4000;
@@ -26,9 +27,6 @@ let queue: LogEntry[] = [];
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 let flushing = false;
 let started = false;
-
-const appVersion = Constants.expoConfig?.version ?? 'dev';
-const platformLabel = `${Platform.OS} ${String(Platform.Version)}`.slice(0, 40);
 
 export function clientHeaders(): Record<string, string> {
   return { 'X-App-Version': appVersion, 'X-Platform': platformLabel };
@@ -83,18 +81,20 @@ function write(
 ): void {
   try {
     const parts = extra?.error === undefined ? null : errorParts(extra.error);
+    const user = useAuthStore.getState().user;
     const entry = makeEntry({
       id: newClientId(),
       level,
       event,
       message: message || parts?.message || event,
       at: new Date(),
-      userId: useAuthStore.getState().user?.id ?? null,
+      userId: user?.id ?? null,
       requestId: extra?.requestId,
       stack: parts?.stack,
       details: parts ? { errorName: parts.name, ...extra?.details } : extra?.details,
     });
     if (__DEV__) console.log(`[${level}] ${entry.event}: ${entry.message}`, entry.details ?? '');
+    saveLocalLog(entry, user?.username ?? null, appVersion);
     queue = pushEntry(queue, entry);
     persist();
     scheduleFlush(FLUSH_DELAY_MS);

@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import { transactionsApi, wagonsApi } from '../api/endpoints';
 import { ApiError, isRetryableError } from '../api/http';
 import { useAuthStore } from '../auth/store';
+import { setPendingDraftsProvider } from '../features/autoBackup';
 import { queryClient } from '../features/queryClient';
 import { getTranslations } from '../i18n';
 import { log } from '../logging/logger';
@@ -90,6 +91,10 @@ function describeDraft(draft: Draft): { kind: string; draftId: string; clientId:
       : draft.wagon.id;
   return { kind: draft.kind, draftId: draft.id, clientId };
 }
+
+setPendingDraftsProvider((userId) =>
+  useDraftsStore.getState().drafts.filter((draft) => draft.userId === userId),
+);
 
 useDraftsStore.subscribe((state, previous) => {
   if (state.drafts !== previous.drafts) persist(state.drafts);
