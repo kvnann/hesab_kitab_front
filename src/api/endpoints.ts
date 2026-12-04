@@ -8,7 +8,7 @@ import type {
   ContactTotals,
   MonthSummary,
   Paginated,
-  Settings,
+  RestoreResult,
   Transaction,
   TransactionSource,
   TransactionType,
@@ -17,8 +17,6 @@ import type {
   WagonLocation,
   WagonStatus,
 } from './types';
-
-const CURRENCY = 'dollar' as const;
 
 export const authApi = {
   signup: (body: { username: string; password: string; fullName: string }) =>
@@ -51,6 +49,7 @@ export const contactsApi = {
 };
 
 export interface CreateWagonBody {
+  id?: string;
   name: string;
   buyVolume?: number;
   buyPrice?: number;
@@ -89,7 +88,7 @@ export const wagonsApi = {
     api.request<Wagon[]>('GET', status ? `/wagons?status=${status}` : '/wagons'),
   get: (id: string) => api.request<Wagon>('GET', `/wagons/${id}`),
   create: (body: CreateWagonBody) =>
-    api.request<Wagon>('POST', '/wagons', { ...body, currency: CURRENCY }),
+    api.request<Wagon>('POST', '/wagons', body),
   update: (id: string, body: UpdateWagonBody) =>
     api.request<Wagon>('PATCH', `/wagons/${id}`, body),
   setStatus: (id: string, status: WagonStatus) =>
@@ -100,6 +99,7 @@ export const wagonsApi = {
 };
 
 export interface CreateTransactionBody {
+  id?: string;
   type: TransactionType;
   amount: number;
   date: string;
@@ -150,7 +150,7 @@ export const transactionsApi = {
   cash: () => api.request<CashSummary>('GET', '/transactions/cash'),
   get: (id: string) => api.request<Transaction>('GET', `/transactions/${id}`),
   create: (body: CreateTransactionBody) =>
-    api.request<Transaction>('POST', '/transactions', { ...body, currency: CURRENCY }),
+    api.request<Transaction>('POST', '/transactions', body),
   update: (id: string, body: UpdateTransactionBody) =>
     api.request<Transaction>('PATCH', `/transactions/${id}`, body),
   setAffectsCash: (id: string, affectsCash: boolean) =>
@@ -160,10 +160,5 @@ export const transactionsApi = {
 
 export const backupApi = {
   create: () => api.request<BackupFile>('GET', '/backup'),
-};
-
-export const settingsApi = {
-  get: () => api.request<Settings>('GET', '/settings'),
-  update: (body: Partial<Pick<Settings, 'primaryCurrency' | 'secondaryCurrency' | 'exchangeRate'>>) =>
-    api.request<Settings>('PATCH', '/settings', body),
+  restore: (file: unknown) => api.request<RestoreResult>('POST', '/backup/restore', file),
 };

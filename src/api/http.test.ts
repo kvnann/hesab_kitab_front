@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ApiError, createHttpClient } from './http';
+import { ApiError, createHttpClient, isRetryableError } from './http';
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -149,5 +149,22 @@ describe('createHttpClient', () => {
     await expect(client.request('POST', '/auth/signup', {})).rejects.toThrow(
       'a required\nb invalid',
     );
+  });
+});
+
+describe('isRetryableError', () => {
+  it('keeps network failures and server-side errors pending', () => {
+    expect(isRetryableError(new TypeError('Network request failed'))).toBe(true);
+    expect(isRetryableError(new SyntaxError('Unexpected token <'))).toBe(true);
+    expect(isRetryableError(new ApiError(500, 'Internal server error'))).toBe(true);
+    expect(isRetryableError(new ApiError(502, 'Bad gateway'))).toBe(true);
+    expect(isRetryableError(new ApiError(401, 'Session expired'))).toBe(true);
+    expect(isRetryableError(new ApiError(429, 'Too many requests'))).toBe(true);
+  });
+
+  it('treats a request the server rejected as final', () => {
+    expect(isRetryableError(new ApiError(400, 'amount must be positive'))).toBe(false);
+    expect(isRetryableError(new ApiError(404, 'Wagon not found'))).toBe(false);
+    expect(isRetryableError(new ApiError(409, 'Conflict'))).toBe(false);
   });
 });

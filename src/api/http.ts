@@ -11,6 +11,13 @@ export class ApiError extends Error {
   }
 }
 
+const RETRYABLE_STATUSES = new Set([401, 408, 429]);
+
+export function isRetryableError(error: unknown): boolean {
+  if (!(error instanceof ApiError)) return true;
+  return error.status >= 500 || RETRYABLE_STATUSES.has(error.status);
+}
+
 export interface HttpClientDeps {
   baseUrl: string;
   fetchFn?: typeof fetch;

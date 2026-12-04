@@ -43,6 +43,7 @@ import { useI18n } from '../../src/i18n';
 import type { CreateTransactionBody } from '../../src/api/endpoints';
 import { isOnlineNow, requireOnline } from '../../src/offline/network';
 import { draftOfKind, isNetworkFailure, saveDraft } from '../../src/offline/save';
+import { newClientId } from '../../src/utils/id';
 
 type Direction = 'income' | 'expense';
 
@@ -116,6 +117,7 @@ function OperationForm({
   const deleteTransaction = useDeleteTransaction();
 
   const isEdit = transaction !== null;
+  const [clientId] = useState(() => draftBody?.id ?? newClientId());
 
   const [direction, setDirection] = useState<Direction>(
     (transaction?.type ?? draftBody?.type) === 'expense' ? 'expense' : 'income',
@@ -213,6 +215,7 @@ function OperationForm({
     }
 
     const body: CreateTransactionBody = {
+      id: clientId,
       type: direction,
       amount,
       date,

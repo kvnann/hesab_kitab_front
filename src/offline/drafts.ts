@@ -2,10 +2,11 @@ import { File, Paths } from 'expo-file-system';
 import { useMemo } from 'react';
 import { create } from 'zustand';
 import { transactionsApi, wagonsApi } from '../api/endpoints';
-import { ApiError } from '../api/http';
+import { isRetryableError } from '../api/http';
 import { useAuthStore } from '../auth/store';
 import { queryClient } from '../features/queryClient';
 import { getTranslations } from '../i18n';
+import { newClientId } from '../utils/id';
 import type { DraftPayload } from './effects';
 import { isOnlineNow } from './network';
 import { showNotice } from './notice';
@@ -55,7 +56,7 @@ export async function hydrateDrafts(): Promise<void> {
     const file = draftsFile();
     if (!file.exists) return;
     const parsed = JSON.parse(await file.text()) as Draft[];
-    if (Array.isArray(parsed)) useDraftsStore.setState({ drafts: parsed });
+    if (Array.isArray(parsed)) useDraftsStore.setState({ drafts: parsed.map(withClientId) });
   } catch {
   }
 }
@@ -63,6 +64,16 @@ export async function hydrateDrafts(): Promise<void> {
 useDraftsStore.subscribe((state, previous) => {
   if (state.drafts !== previous.drafts) persist(state.drafts);
 });
+
+function withClientId(draft: Draft): Draft {
+  if (draft.kind === 'transaction' && !draft.body.id) {
+    return { ...draft, body: { ...draft.body, id: newClientId() } };
+  }
+  if (draft.kind === 'wagon' && !draft.body.id) {
+    return { ...draft, body: { ...draft.body, id: newClientId() } };
+  }
+  return draft;
+}
 
 function newId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -98,14 +109,14 @@ export function addDraft(payload: DraftPayload): void {
     ? rest
     : [
         ...rest,
-        {
+        withClientId({
           ...payload,
           id: newId(),
           userId,
           createdAt: new Date().toISOString(),
           state: 'pending' as const,
           error: null,
-        },
+        }),
       ];
   useDraftsStore.setState({ drafts });
 }
@@ -181,7 +192,7 @@ export async function syncDrafts(): Promise<void> {
         uploaded: [{ ...draft, uploadedAt: new Date().toISOString() }, ...state.uploaded],
       }));
     } catch (error) {
-      if (!(error instanceof ApiError)) break;
+      if (isRetryableError(error) || !(error instanceof Error)) break;
       failedCount += 1;
       useDraftsStore.setState((state) => ({
         drafts: state.drafts.map((item) =>

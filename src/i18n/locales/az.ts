@@ -212,10 +212,10 @@ export const az = {
     empty: 'Bu gün üçün əməliyyat yoxdur',
   },
   history: {
-    title: 'Günlər üzrə',
+    title: 'Kassa günlər üzrə',
     previousMonth: 'Əvvəlki ay',
     nextMonth: 'Növbəti ay',
-    emptyMonth: 'Bu ayda əməliyyat yoxdur',
+    emptyMonth: 'Bu ayda kassa hərəkəti yoxdur',
   },
   people: {
     subtitle: (net: string) => `Xalis ${net}`,
@@ -236,7 +236,7 @@ export const az = {
     resetDescription: 'Bu transaksiya avtomatik yaradıldı çünki siz hesabı sıfırladınız.',
     deleteTitle: 'Kontaktı sil',
     deleteMessage:
-      'Kontaktı silsəniz bu kontaktın bütün informasiyaları və transaksiyaları silinəcək',
+      'Kontaktın məlumatları və borc əməliyyatları silinəcək. Kassadan keçən əməliyyatlar kassada qalacaq.',
   },
   contact: {
     owesUs: 'Bizə borcludur',
@@ -363,6 +363,19 @@ export const az = {
     backupWarning:
       'Fayl şifrələnmir — telefon nömrələri də daxil olmaqla məlumatlar açıq görünür. Yalnız etibar etdiyiniz yerdə saxlayın.',
     backupShareTitle: 'Ehtiyat nüsxəsini paylaş',
+    restoreSection: 'BƏRPA',
+    restoreDescription:
+      'Ehtiyat nüsxə faylını (JSON) seçin. Bərpa yalnız boş hesaba mümkündür: yeni hesab açın və faylı orada bərpa edin.',
+    restoreAction: 'JSON faylından bərpa et',
+    restoreTitle: 'Ehtiyat nüsxəni bərpa et',
+    restoreConfirm: (counts: string, date: string | null) =>
+      `${counts}${date ? `\n${date} tarixli nüsxə` : ''}\n\nBu məlumatlar hesabınıza yazılacaq.`,
+    restoreConfirmLabel: 'Bərpa et',
+    restoreDone: (counts: string) => `Bərpa olundu: ${counts}`,
+    restoreInvalid: 'Bu fayl Hesab Kitab ehtiyat nüsxəsi deyil.',
+    restoreNotEmpty:
+      'Bərpa yalnız boş hesaba mümkündür. Bu hesabda artıq şəxs, vaqon və ya əməliyyat var.',
+    restoreFailed: 'Bərpa alınmadı',
     currencyNote: 'Bütün məbləğlər dollarla ($) aparılır.',
   },
 };

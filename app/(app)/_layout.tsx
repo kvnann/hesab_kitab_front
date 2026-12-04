@@ -6,12 +6,10 @@ import {
   cancelAutoBackup,
   useAutoBackupStore,
 } from '../../src/features/autoBackup';
-import { useEnsureDollarPrimary } from '../../src/features/queries';
 import { useTheme } from '../../src/theme/theme';
 
 export default function AppLayout() {
   const { colors } = useTheme();
-  useEnsureDollarPrimary();
 
   useEffect(() => {
     void backupIfNewDay();

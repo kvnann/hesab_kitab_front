@@ -9,9 +9,10 @@ import {
   Card,
   Hairline,
   PrimaryButton,
+  SecondaryButton,
   Segmented,
 } from '../../src/components/ui';
-import { createAndShareBackup } from '../../src/features/backup';
+import { createAndShareBackup, pickBackupFile, restoreBackup } from '../../src/features/backup';
 import {
   chooseAndroidBackupFolder,
   useAutoBackupStore,
@@ -22,6 +23,8 @@ import { ScreenBackground } from '../../src/components/screen';
 import { formatFullDate, toIsoDate, todayIso } from '../../src/utils/date';
 import { useTheme, useThemeStore, type Scheme } from '../../src/theme/theme';
 import { useI18n } from '../../src/i18n';
+import { requireOnline } from '../../src/offline/network';
+import { confirmAction } from '../../src/utils/confirm';
 import { LanguageSelector } from '../../src/components/LanguageSelector';
 
 export default function SettingsScreen() {
@@ -153,6 +156,9 @@ export default function SettingsScreen() {
           </Text>
         </Card>
 
+        <Text style={type.label}>{t.settings.restoreSection}</Text>
+        <RestoreCard />
+
         <Text style={[type.secondary, { color: colors.text.tertiary, lineHeight: 18 }]}>
           {t.settings.currencyNote}
         </Text>
@@ -226,6 +232,83 @@ function AutoBackupCard() {
             </Text>
           )}
         </Pressable>
+      ) : null}
+    </Card>
+  );
+}
+
+function RestoreCard() {
+  const { colors, type } = useTheme();
+  const { t } = useI18n();
+  const [working, setWorking] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function restore(file: unknown) {
+    setWorking(true);
+    try {
+      const result = await restoreBackup(file);
+      setDone(
+        t.settings.restoreDone(
+          t.settings.backupCounts(result.contacts, result.wagons, result.transactions),
+        ),
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t.settings.restoreFailed);
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  async function pick() {
+    setError(null);
+    setDone(null);
+    if (!requireOnline()) return;
+    try {
+      const picked = await pickBackupFile();
+      if (picked.canceled) return;
+      const { summary } = picked;
+      const date = summary.exportedAt
+        ? formatFullDate(toIsoDate(new Date(summary.exportedAt)), t.dates)
+        : null;
+      confirmAction({
+        title: t.settings.restoreTitle,
+        message: t.settings.restoreConfirm(
+          t.settings.backupCounts(summary.contacts, summary.wagons, summary.transactions),
+          date,
+        ),
+        confirmLabel: t.settings.restoreConfirmLabel,
+        cancelLabel: t.common.cancel,
+        destructive: false,
+        onConfirm: () => void restore(picked.file),
+      });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t.settings.restoreFailed);
+    }
+  }
+
+  return (
+    <Card style={{ padding: 16, gap: 12 }}>
+      <Text style={[type.body, { color: colors.text.secondary, lineHeight: 20 }]}>
+        {t.settings.restoreDescription}
+      </Text>
+      <SecondaryButton
+        title={t.settings.restoreAction}
+        onPress={() => void pick()}
+        disabled={working}
+      />
+      {done ? (
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
+          <Ionicons name="checkmark-circle" size={18} color={colors.semantic.positive} />
+          <Text style={[type.secondary, { color: colors.semantic.positive, flex: 1, lineHeight: 18 }]}>
+            {done}
+          </Text>
+        </View>
+      ) : null}
+      {error ? (
+        <Text style={[type.secondary, { color: colors.semantic.negative, lineHeight: 18 }]}>
+          {error}
+        </Text>
       ) : null}
     </Card>
   );

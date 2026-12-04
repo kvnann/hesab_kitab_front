@@ -1,8 +1,12 @@
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { backupApi } from '../api/endpoints';
-import type { BackupFile } from '../api/types';
+import { ApiError } from '../api/http';
+import type { BackupFile, RestoreResult } from '../api/types';
 import { getTranslations } from '../i18n';
+import { scheduleAutoBackup } from './autoBackup';
+import { parseBackupText, type BackupFileSummary } from './backupFile';
+import { queryClient } from './queryClient';
 
 export interface BackupResult {
   backup: BackupFile;
@@ -35,4 +39,32 @@ export async function createAndShareBackup(): Promise<BackupResult> {
   }
 
   return { backup, uri: file.uri, fileName, shared: canShare };
+}
+
+export type PickedBackup =
+  | { canceled: true }
+  | { canceled: false; file: unknown; summary: BackupFileSummary };
+
+export async function pickBackupFile(): Promise<PickedBackup> {
+  const picked = await File.pickFileAsync();
+  if (picked.canceled) return { canceled: true };
+  const parsed = parseBackupText(await picked.result.text());
+  if (!parsed) throw new Error(getTranslations().settings.restoreInvalid);
+  return { canceled: false, ...parsed };
+}
+
+export async function restoreBackup(file: unknown): Promise<RestoreResult> {
+  try {
+    const result = await backupApi.restore(file);
+    await queryClient.invalidateQueries();
+    scheduleAutoBackup();
+    return result;
+  } catch (error) {
+    const t = getTranslations();
+    if (error instanceof ApiError && error.status === 409) throw new Error(t.settings.restoreNotEmpty);
+    if (error instanceof ApiError && error.status === 400) {
+      throw new Error(`${t.settings.restoreInvalid}\n${error.message}`);
+    }
+    throw error;
+  }
 }

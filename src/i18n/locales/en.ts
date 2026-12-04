@@ -204,10 +204,10 @@ export const en: Translations = {
     empty: 'No transactions for this day',
   },
   history: {
-    title: 'By day',
+    title: 'Cash by day',
     previousMonth: 'Previous month',
     nextMonth: 'Next month',
-    emptyMonth: 'No transactions this month',
+    emptyMonth: 'No cash movements this month',
   },
   people: {
     subtitle: (net) => `Net ${net}`,
@@ -227,7 +227,8 @@ export const en: Translations = {
       `The ${amount} balance with ${name} will be reset. A new transaction dated today will be created for this. Continue?`,
     resetDescription: 'This transaction was created automatically because you reset the balance.',
     deleteTitle: 'Delete contact',
-    deleteMessage: 'Deleting this contact deletes all of its information and transactions',
+    deleteMessage:
+      'The contact and its debt transactions will be deleted. Transactions that went through Kassa stay in Kassa.',
   },
   contact: {
     owesUs: 'Owes us',
@@ -354,6 +355,19 @@ export const en: Translations = {
     backupWarning:
       'The file is not encrypted — all data, including phone numbers, is readable. Only keep it somewhere you trust.',
     backupShareTitle: 'Share backup',
+    restoreSection: 'RESTORE',
+    restoreDescription:
+      'Pick a backup file (JSON). Restoring only works on an empty account: create a new account and restore the file there.',
+    restoreAction: 'Restore from JSON file',
+    restoreTitle: 'Restore backup',
+    restoreConfirm: (counts, date) =>
+      `${counts}${date ? `\nBackup from ${date}` : ''}\n\nThis data will be written to your account.`,
+    restoreConfirmLabel: 'Restore',
+    restoreDone: (counts) => `Restored: ${counts}`,
+    restoreInvalid: 'This file is not a Hesab Kitab backup.',
+    restoreNotEmpty:
+      'A backup can only be restored into an empty account. This account already has people, wagons or transactions.',
+    restoreFailed: 'Restore failed',
     currencyNote: 'All amounts are in US dollars ($).',
   },
 };

@@ -47,6 +47,7 @@ import { useI18n } from '../../src/i18n';
 import type { CreateWagonBody } from '../../src/api/endpoints';
 import { isOnlineNow, requireOnline } from '../../src/offline/network';
 import { draftOfKind, isNetworkFailure, saveDraft } from '../../src/offline/save';
+import { newClientId } from '../../src/utils/id';
 
 const VOLUME_DECIMALS = 3;
 const MONEY_DECIMALS = 2;
@@ -112,6 +113,7 @@ function WagonForm({
 
   const isEdit = wagon !== null;
 
+  const [clientId] = useState(() => draftBody?.id ?? newClientId());
   const [name, setName] = useState(formatWagonNumber(wagon?.name ?? draftBody?.name ?? ''));
   const [buyPrice, setBuyPrice] = useState(
     numberToText(wagon?.buyPrice ?? draftBody?.buyPrice ?? null),
@@ -215,6 +217,7 @@ function WagonForm({
     }
 
     const body: CreateWagonBody = {
+      id: clientId,
       name: name.trim(),
       buyVolume: buyVolumeNum ?? undefined,
       buyPrice: hasBuySide ? (buyPriceNum ?? undefined) : undefined,

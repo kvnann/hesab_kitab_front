@@ -61,7 +61,6 @@ function useHistoryData() {
         date: today,
         income: 0,
         expense: 0,
-        other: 0,
         net: 0,
         count: 0,
       };

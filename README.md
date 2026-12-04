@@ -23,12 +23,12 @@ its tablet variant; the phone design wins wherever they differ.
 | `/login`, `/register` | Auth (not in the design; follows its patterns) |
 | `/` | Təqvim — greeting, month Mədaxil/Məxaric, Son günlər, expanded today card |
 | `/day/[date]` | Day detail — Xalis card, Mədaxil/Məxaric filter (tap again to clear) |
-| `/new-operation` | Borc/Digər + Mədaxil/Məxaric, amount, date, contact autocomplete, wagon, currency |
+| `/new-operation` | Verdik/Aldıq, amount, date, contact autocomplete, note, through-Kassa toggle |
 | `/wagons` | Open wagons with Alış/Satış cards and difference badge; swipe left to archive, muted **Arxiv** link below the list toggles to archived (closed) wagons, where swiping restores |
 | `/new-wagon` | Live-computed totals and Fərq while typing |
 | `/people` | Balances, Alacağımız/Borcumuz, swipe left → zero the balance ("user force" transaction, with confirmation) |
 | `/contact/[id]` | Contact detail — Xalis balans, Verdik/Aldıq, operations |
-| `/settings` | Currencies, manual rate (stored; conversions themselves are phase-2), example card, logout |
+| `/settings` | Account and logout, language, light/dark theme, backups: export to JSON and restore from a JSON file (empty account only) |
 
 **Responsive**: below 768pt width the phone layout (floating tab bar) renders;
 from 768pt the tablet layout kicks in — sidebar navigation plus master-detail

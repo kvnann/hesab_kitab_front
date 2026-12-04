@@ -6,6 +6,10 @@ export function transactionSignedAmount(
   transaction: Transaction,
   mode: AmountMode = 'cash',
 ): number {
+  if (mode === 'cash' && transaction.cashAppliedAmount !== null) {
+    return transaction.cashAppliedAmount;
+  }
+
   if (transaction.source === 'wagon') {
     if (transaction.wagonSide === 'buy') return -transaction.amount;
     if (transaction.wagonSide === 'sell' || transaction.wagonSide === 'customs') {

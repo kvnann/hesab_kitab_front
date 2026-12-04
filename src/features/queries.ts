@@ -5,10 +5,9 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import {
   contactsApi,
-  settingsApi,
   transactionsApi,
   usersApi,
   wagonsApi,
@@ -20,19 +19,13 @@ import {
   type UpdateWagonBody,
 } from '../api/endpoints';
 import type {
-  Settings,
   Transaction,
-  TransactionType,
   WagonLocation,
   WagonStatus,
 } from '../api/types';
 
 export function useMe() {
   return useQuery({ queryKey: ['me'], queryFn: usersApi.me });
-}
-
-export function useSettings() {
-  return useQuery({ queryKey: ['settings'], queryFn: settingsApi.get });
 }
 
 export function useMonthSummary(year: number, month: number) {
@@ -46,10 +39,10 @@ export function useCashSummary() {
   return useQuery({ queryKey: ['cash'], queryFn: transactionsApi.cash });
 }
 
-export function useDayTransactions(date: string, type?: TransactionType) {
+export function useDayTransactions(date: string) {
   return useQuery({
-    queryKey: ['transactions', 'day', date, type ?? 'all'],
-    queryFn: () => transactionsApi.list({ date, type, source: 'manual', limit: 100 }),
+    queryKey: ['transactions', 'day', date, 'cash'],
+    queryFn: () => transactionsApi.list({ date, affectsCash: true, limit: 100 }),
   });
 }
 
@@ -280,33 +273,5 @@ export function useDeleteContact() {
   return useMutation({
     mutationFn: (id: string) => contactsApi.remove(id),
     onSuccess: () => invalidateWagons(queryClient),
-  });
-}
-
-export function useEnsureDollarPrimary(): void {
-  const settings = useSettings();
-  const updateSettings = useUpdateSettings();
-
-  const primary = settings.data?.primaryCurrency;
-  const secondary = settings.data?.secondaryCurrency;
-  const { mutate, isPending } = updateSettings;
-
-  useEffect(() => {
-    if (!primary || primary === 'dollar' || isPending) return;
-    mutate({
-      primaryCurrency: 'dollar',
-      ...(secondary === 'dollar' ? { secondaryCurrency: primary } : {}),
-    });
-  }, [primary, secondary, isPending, mutate]);
-}
-
-export function useUpdateSettings() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (body: Partial<Pick<Settings, 'primaryCurrency' | 'secondaryCurrency' | 'exchangeRate'>>) =>
-      settingsApi.update(body),
-    onSuccess: (settings) => {
-      queryClient.setQueryData(['settings'], settings);
-    },
   });
 }

@@ -31,6 +31,7 @@ import { useI18n } from '../../src/i18n';
 import type { CreateTransactionBody } from '../../src/api/endpoints';
 import { isOnlineNow } from '../../src/offline/network';
 import { draftOfKind, isNetworkFailure, saveDraft } from '../../src/offline/save';
+import { newClientId } from '../../src/utils/id';
 
 type Direction = 'income' | 'expense';
 
@@ -44,6 +45,7 @@ export default function CashEntryScreen() {
   const params = useLocalSearchParams<{ draftId?: string }>();
   const [draft] = useState(() => draftOfKind(params.draftId, 'transaction'));
   const draftBody = draft?.body;
+  const [clientId] = useState(() => draftBody?.id ?? newClientId());
 
   const [direction, setDirection] = useState<Direction>(
     draftBody?.type === 'expense' ? 'expense' : 'income',
@@ -70,6 +72,7 @@ export default function CashEntryScreen() {
       return;
     }
     const body: CreateTransactionBody = {
+      id: clientId,
       type: direction,
       amount,
       date,

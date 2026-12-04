@@ -16,7 +16,6 @@ function tx(overrides: Partial<Transaction>): Transaction {
     id: 't',
     type: 'expense',
     amount: 0,
-    currency: 'dollar',
     date: '2026-09-20',
     contact: etibar,
     wagon: null,
@@ -98,6 +97,36 @@ describe('transactionSignedAmount', () => {
       description: 'Gömrük xərci - 676',
     });
     expect(transactionSignedAmount(customsOnBuyer, 'ledger')).toBe(500);
+  });
+
+  it('shows customs paid from Kassa as money going out', () => {
+    const customs = tx({
+      type: 'expense',
+      amount: 300,
+      source: 'wagon',
+      wagonSide: 'customs',
+      affectsBalance: false,
+      affectsCash: true,
+      cashAppliedAmount: -300,
+      wagon,
+      description: 'Gömrük xərci - 676',
+    });
+    expect(transactionSignedAmount(customs, 'cash')).toBe(-300);
+  });
+
+  it('uses the stored cash effect for every row that moved Kassa', () => {
+    const sale = tx({
+      type: 'expense',
+      amount: 1000,
+      source: 'wagon',
+      wagonSide: 'sell',
+      affectsCash: true,
+      cashAppliedAmount: 1000,
+      wagon,
+    });
+    expect(transactionSignedAmount(sale, 'cash')).toBe(1000);
+    const cashOnly = tx({ type: 'income', amount: 50, affectsCash: true, cashAppliedAmount: 50 });
+    expect(transactionSignedAmount(cashOnly, 'cash')).toBe(50);
   });
 
   it('reads an old purchase row, written before wagonSide existed, as negative', () => {
