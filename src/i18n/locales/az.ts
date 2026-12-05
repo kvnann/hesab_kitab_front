@@ -222,12 +222,13 @@ export const az = {
     receivable: 'Alacağımız',
     payable: 'Borcumuz',
     searchPlaceholder: 'Şəxs axtar',
+    newContact: 'Yeni şəxs yarat',
     results: 'Nəticələr',
     balances: 'Balanslar',
     noResults: 'Bu ada uyğun şəxs tapılmadı',
     empty: 'Hələ şəxs yoxdur — əməliyyat yaradanda avtomatik əlavə olunur',
     swipeHint: 'Balansı sıfırlamaq üçün sola sürüşdürün; balansı sıfır olan şəxsi silə bilərsiniz',
-    selectContact: 'Şəxs seçin',
+    selectContact: 'Ətraflı baxmaq üçün şəxs seçin',
     reset: 'Sıfırla',
     resetTitle: 'Balansı sıfırla',
     resetMessage: (name: string, amount: string) =>
@@ -379,9 +380,11 @@ export const az = {
     user: 'İstifadəçi',
     signOut: 'Çıxış',
     languageSection: 'DİL',
+    language: 'Tətbiqin dili',
     appearanceSection: 'GÖRÜNÜŞ',
     dark: 'Tünd',
     light: 'Açıq',
+    system: 'Sistem',
     rememberedHint: 'Seçiminiz yadda saxlanılır və tətbiqi yenidən açanda da qalır.',
     backupSection: 'EHTİYAT NÜSXƏ',
     backupDescription:
@@ -399,6 +402,7 @@ export const az = {
     restoreDescription:
       'Ehtiyat nüsxə faylını (JSON) seçin. Bərpa yalnız boş hesaba mümkündür: yeni hesab açın və faylı orada bərpa edin.',
     restoreAction: 'JSON faylından bərpa et',
+    restoreLocked: 'Bu hesabda artıq məlumat var, ona görə bərpa bağlıdır. Bərpa üçün yeni, boş hesab açın.',
     restoreTitle: 'Ehtiyat nüsxəni bərpa et',
     restoreConfirm: (counts: string, date: string | null) =>
       `${counts}${date ? `\n${date} tarixli nüsxə` : ''}\n\nBu məlumatlar hesabınıza yazılacaq.`,

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { az } from './locales/az';
 import { en } from './locales/en';
+import { ru } from './locales/ru';
 import type { Translations } from './types';
 
 export type { DateNames, Translations } from './types';
@@ -8,6 +9,7 @@ export type { DateNames, Translations } from './types';
 export const LANGUAGES = {
   az: { label: 'Azərbaycanca', flag: '🇦🇿', locale: 'az-AZ', translations: az },
   en: { label: 'English', flag: '🇺🇸', locale: 'en-US', translations: en },
+  ru: { label: 'Русский', flag: '🇷🇺', locale: 'ru-RU', translations: ru },
 } satisfies Record<
   string,
   { label: string; flag: string; locale: string; translations: Translations }

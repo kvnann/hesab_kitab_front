@@ -53,6 +53,7 @@ export const darkColors = {
   },
   onHero: {
     pill: 'rgba(255,255,255,0.16)',
+    action: 'rgba(255,255,255,0.14)',
     shape: 'rgba(255,255,255,0.07)',
     label: 'rgba(255,255,255,0.72)',
     amount: '#FFFFFF',
@@ -117,6 +118,7 @@ export const lightColors: Palette = {
   },
   onHero: {
     pill: 'rgba(255,255,255,0.45)',
+    action: 'rgba(255,255,255,0.38)',
     shape: 'rgba(255,255,255,0.22)',
     label: 'rgba(11,20,16,0.7)',
     amount: '#1A2E22',

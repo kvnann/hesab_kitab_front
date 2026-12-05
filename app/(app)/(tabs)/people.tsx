@@ -7,8 +7,10 @@ import { SwipeableRow } from '../../../src/components/swipeableRow';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Contact } from '../../../src/api/types';
 import {
+  AmountText,
+  DetailPlaceholder,
   EmptyText,
-  IconButton,
+  HeaderPill,
   LoadingView,
   PageHeader,
   SearchInput,
@@ -21,7 +23,6 @@ import {
   GroupCard,
   GroupList,
   GroupSection,
-  StatCard,
   useGroupRowStyles,
 } from '../../../src/features/components';
 import {
@@ -33,7 +34,8 @@ import {
   useDeleteContact,
 } from '../../../src/features/queries';
 import { useIsTablet } from '../../../src/hooks/useIsTablet';
-import { font, layout, spacing } from '../../../src/theme/tokens';
+import { font, layout, radius, spacing } from '../../../src/theme/tokens';
+import { PressScale } from '../../../src/components/press';
 import { useLoadMoreOnScroll } from '../../../src/features/loadMore';
 import { usePullToRefresh } from '../../../src/features/refresh';
 import { groupByInitial, searchByText } from '../../../src/utils/search';
@@ -196,6 +198,44 @@ function ContactGroups({
   );
 }
 
+function PeopleHero({
+  receivable,
+  payable,
+  net,
+}: {
+  receivable: number;
+  payable: number;
+  net?: number;
+}) {
+  const { colors } = useTheme();
+  const { t, locale } = useI18n();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const stat = (label: string, value: number) => (
+    <View style={styles.heroStat}>
+      <Text style={styles.heroLabel} numberOfLines={1}>
+        {label.toLocaleUpperCase(locale)}
+      </Text>
+      <AmountText value={value} text={formatAmount(value)} size={28} shrink />
+    </View>
+  );
+  return (
+    <View style={styles.hero}>
+      <View style={styles.heroStats}>
+        {stat(t.people.receivable, receivable)}
+        <View style={styles.heroDivider} />
+        {stat(t.people.payable, payable)}
+      </View>
+      {net === undefined ? null : (
+        <View style={styles.netPill}>
+          <Text style={styles.netText} numberOfLines={1}>
+            {t.people.subtitle(formatAmount(net))}
+          </Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
 export default function PeopleScreen() {
   const isTablet = useIsTablet();
   return isTablet ? <PeopleTablet /> : <PeoplePhone />;
@@ -236,7 +276,11 @@ function PeoplePhone() {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollGradient scrollY={scrollY} height={gradientEnd > 0 ? insets.top + gradientEnd : 0} />
+      <ScrollGradient
+        scrollY={scrollY}
+        height={gradientEnd > 0 ? insets.top + gradientEnd : 0}
+        fade={GRADIENT_FADE}
+      />
       <View style={{ flex: 1, paddingTop: insets.top }}>
         <Animated.ScrollView
           style={{ flex: 1 }}
@@ -246,34 +290,36 @@ function PeoplePhone() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.content}
         >
-          <PageHeader
-            title={t.nav.people}
-            subtitle={t.people.subtitle(formatAmount(summary.data?.net ?? 0))}
-            right={
-              <IconButton
-                icon="add"
-                accessibilityLabel={t.operation.newTitle}
-                onPress={() => router.push('/new-operation')}
-              />
-            }
+          <PageHeader title={t.nav.people} titleColor={colors.onHero.title} />
+
+          <PeopleHero
+            receivable={summary.data?.receivable ?? 0}
+            payable={summary.data?.payable ?? 0}
+            net={summary.data?.net ?? 0}
           />
 
-          <View style={styles.statRow}>
-            <StatCard label={t.people.receivable} value={summary.data?.receivable ?? 0} />
-            <StatCard label={t.people.payable} value={summary.data?.payable ?? 0} />
-          </View>
-
           <View
+            style={styles.searchRow}
             onLayout={(event) => {
               const { y, height } = event.nativeEvent.layout;
-              setGradientEnd(Math.round(y + height + CONTENT_GAP / 2));
+              setGradientEnd(Math.round(y + height + GRADIENT_TAIL));
             }}
           >
-            <SearchInput
-              value={query}
-              onChangeText={setQuery}
-              placeholder={t.people.searchPlaceholder}
-            />
+            <View style={{ flex: 1 }}>
+              <SearchInput
+                value={query}
+                onChangeText={setQuery}
+                placeholder={t.people.searchPlaceholder}
+              />
+            </View>
+            <PressScale
+              onPress={() => router.push('/new-operation')}
+              haptic
+              accessibilityLabel={t.operation.newTitle}
+              style={styles.addButton}
+            >
+              <Ionicons name="add" size={26} color={colors.text.primary} />
+            </PressScale>
           </View>
 
           <SectionHeader
@@ -315,31 +361,48 @@ function PeoplePhone() {
 function PeopleTablet() {
   const { colors } = useTheme();
   const { t } = useI18n();
-  const styles = useMemo(() => createStyles(colors), [colors]);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { contacts, summary, list, query, setQuery } = usePeopleData();
   const actions = useContactActions();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const selected = list.find((c) => c.id === selectedId) ?? list[0] ?? null;
+  const selected = list.find((c) => c.id === selectedId)  ?? null;
   const transactions = useContactTransactions(selected?.id ?? null);
   const totals = useContactTotals(selected?.id ?? null);
   const refresh = usePullToRefresh();
   const loadMore = useLoadMoreOnScroll(transactions);
   const [gradientEnd, setGradientEnd] = useState(0);
+  const [topHeight, setTopHeight] = useState(0);
   const [fixedOffset] = useState(() => new Animated.Value(0));
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollGradient scrollY={fixedOffset} height={gradientEnd} />
-      <View style={{ flex: 1, paddingTop: insets.top + 20, paddingHorizontal: layout.tabletScreenPadding }}>
+      <ScrollGradient
+        scrollY={fixedOffset}
+        height={gradientEnd > 0 && topHeight > 0 ? gradientEnd + topHeight : 0}
+      />
+      <View
+        style={{
+          flex: 1,
+          paddingTop: insets.top + layout.tabletScreenPadding,
+          paddingHorizontal: layout.tabletScreenPadding,
+          gap: CONTENT_GAP,
+        }}
+      >
+        <SearchInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder={t.people.searchPlaceholder}
+        />
+
         <PageHeader
           title={t.nav.people}
+          titleColor={colors.onHero.title}
           subtitle={t.people.subtitle(formatAmount(summary.data?.net ?? 0))}
           right={
-            <IconButton
+            <HeaderPill
               icon="add"
-              accessibilityLabel={t.operation.newTitle}
+              label={t.people.newContact}
               onPress={() => router.push('/new-operation')}
             />
           }
@@ -349,13 +412,20 @@ function PeopleTablet() {
           style={{ flex: 1, flexDirection: 'row', gap: 24, paddingBottom: 20 }}
           onLayout={(event) => setGradientEnd(Math.round(event.nativeEvent.layout.y))}
         >
-          <View style={{ flex: 5, gap: spacing.cardGap }}>
-            <SearchInput value={query} onChangeText={setQuery} placeholder={t.people.searchPlaceholder} />
+          <View style={{ flex: 11, gap: spacing.cardGap }}>
             <ScrollView
               showsVerticalScrollIndicator={false}
               {...refresh}
               contentContainerStyle={{ gap: spacing.cardGap, paddingBottom: 24, flexGrow: 1 }}
             >
+              <View
+                onLayout={(event) => setTopHeight(Math.round(event.nativeEvent.layout.height))}
+              >
+                <PeopleHero
+                  receivable={summary.data?.receivable ?? 0}
+                  payable={summary.data?.payable ?? 0}
+                />
+              </View>
               {contacts.isLoading ? (
                 <LoadingView />
               ) : list.length === 0 ? (
@@ -370,14 +440,10 @@ function PeopleTablet() {
                   onDelete={actions.remove}
                 />
               )}
-              <View style={styles.statRow}>
-                <StatCard label={t.people.receivable} value={summary.data?.receivable ?? 0} />
-                <StatCard label={t.people.payable} value={summary.data?.payable ?? 0} />
-              </View>
             </ScrollView>
           </View>
 
-          <View style={{ flex: 7 }}>
+          <View style={{ flex: 13 }}>
             <ScrollView
               showsVerticalScrollIndicator={false}
               {...refresh}
@@ -407,7 +473,7 @@ function PeopleTablet() {
                   drafts={<ContactDraftSection name={selected.name} />}
                 />
               ) : (
-                <EmptyText text={t.people.selectContact} />
+                <DetailPlaceholder icon="people-outline" text={t.people.selectContact} />
               )}
             </ScrollView>
           </View>
@@ -418,6 +484,9 @@ function PeopleTablet() {
 }
 
 const CONTENT_GAP = spacing.cardGap + 6;
+const GRADIENT_TAIL = 48;
+const GRADIENT_FADE = 120;
+const ADD_SIZE = layout.searchHeight;
 
 const createStyles = (colors: Palette) =>
   StyleSheet.create({
@@ -428,7 +497,62 @@ const createStyles = (colors: Palette) =>
     flexGrow: 1,
     gap: CONTENT_GAP,
   },
-  statRow: { flexDirection: 'row', gap: spacing.cardGap },
+  hero: {
+    alignItems: 'center',
+    paddingTop: 32,
+    paddingBottom: 24,
+  },
+  heroStats: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'stretch',
+    paddingVertical: 20,
+  },
+  heroStat: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 8,
+  },
+  heroDivider: {
+    width: layout.hairline,
+    alignSelf: 'stretch',
+    backgroundColor: colors.onHero.label,
+    opacity: 0.25,
+  },
+  heroLabel: {
+    fontSize: 13,
+    fontFamily: font.medium,
+    letterSpacing: 0.4,
+    color: colors.onHero.label,
+  },
+  netPill: {
+    marginTop: 32,
+    borderRadius: radius.pill,
+    backgroundColor: colors.onHero.action,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  netText: {
+    fontSize: 14,
+    fontFamily: font.semibold,
+    color: colors.onHero.title,
+  },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  addButton: {
+    width: ADD_SIZE,
+    height: ADD_SIZE,
+    borderRadius: ADD_SIZE / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface.glass,
+    borderWidth: layout.hairline,
+    borderColor: colors.surface.border,
+  },
   hint: {
     fontSize: 12,
     fontFamily: font.regular,

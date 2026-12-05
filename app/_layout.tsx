@@ -102,6 +102,7 @@ export default function RootLayout() {
               <Stack.Screen name="login" />
               <Stack.Screen name="register" />
             </Stack.Protected>
+            <Stack.Screen name="language" options={{ presentation: 'modal' }} />
           </Stack>
           <TopNotice />
           <ThemeTransition />

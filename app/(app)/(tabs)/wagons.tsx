@@ -7,7 +7,9 @@ import { SwipeableRow } from '../../../src/components/swipeableRow';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Wagon, WagonLocation, WagonStatus } from '../../../src/api/types';
 import {
+  DetailPlaceholder,
   EmptyText,
+  HeaderPill,
   IconButton,
   LoadingView,
   PageHeader,
@@ -21,6 +23,7 @@ import {
 } from '../../../src/features/queries';
 import { useIsTablet } from '../../../src/hooks/useIsTablet';
 import { font, layout, radius, spacing } from '../../../src/theme/tokens';
+import { WAGON_ICON } from '../../../src/theme/icons';
 import { wagonNumberDigits } from '../../../src/utils/format';
 import { usePullToRefresh } from '../../../src/features/refresh';
 import { bestRank, matchRank, rankedSearch } from '../../../src/utils/search';
@@ -194,14 +197,44 @@ function WagonsHeader({
   subtitle,
   onShowArchive,
   onShowActive,
+  labeled = false,
 }: {
   archived: boolean;
   subtitle: string;
   onShowArchive: () => void;
   onShowActive: () => void;
+  labeled?: boolean;
 }) {
   const { t } = useI18n();
   const router = useRouter();
+  if (labeled) {
+    return (
+      <PageHeader
+        title={archived ? t.wagons.archiveTitle : t.nav.wagons}
+        subtitle={subtitle}
+        right={
+          archived ? (
+            <HeaderPill icon="arrow-back" label={t.wagons.activeWagons} onPress={onShowActive} />
+          ) : (
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <HeaderPill
+                icon="add"
+                label={t.wagons.newWagon}
+                onPress={() => router.push('/new-wagon')}
+              />
+              <HeaderPill
+                icon="trash"
+                label={t.wagons.archiveTitle}
+                tone="danger"
+                iconOnly
+                onPress={onShowArchive}
+              />
+            </View>
+          )
+        }
+      />
+    );
+  }
   return (
     <PageHeader
       title={archived ? t.wagons.archiveTitle : t.nav.wagons}
@@ -216,15 +249,15 @@ function WagonsHeader({
         ) : (
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <IconButton
+              icon="add"
+              accessibilityLabel={t.wagons.newWagon}
+              onPress={() => router.push('/new-wagon')}
+            />
+            <IconButton
               icon="trash"
               accessibilityLabel={t.wagons.archiveTitle}
               tone="danger"
               onPress={onShowArchive}
-            />
-            <IconButton
-              icon="add"
-              accessibilityLabel={t.wagons.newWagon}
-              onPress={() => router.push('/new-wagon')}
             />
           </View>
         )
@@ -254,7 +287,7 @@ function WagonsTablet() {
     toggleArchive,
   } = useWagonsData();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const selected = list.find((wagon) => wagon.id === selectedId) ?? list[0] ?? null;
+  const selected = list.find((wagon) => wagon.id === selectedId)  ?? null;
   const [gradientEnd, setGradientEnd] = useState(0);
   const [fixedOffset] = useState(() => new Animated.Value(0));
 
@@ -264,10 +297,17 @@ function WagonsTablet() {
       <View
         style={{
           flex: 1,
-          paddingTop: insets.top + 20,
+          paddingTop: insets.top + layout.tabletScreenPadding,
           paddingHorizontal: layout.tabletScreenPadding,
+          gap: spacing.cardGap + 6,
         }}
       >
+        <SearchInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder={t.wagons.searchPlaceholder}
+        />
+
         <WagonsHeader
           archived={archived}
           subtitle={
@@ -279,6 +319,7 @@ function WagonsTablet() {
           }
           onShowArchive={() => setStatus('closed')}
           onShowActive={() => setStatus('open')}
+          labeled
         />
 
         <View
@@ -286,11 +327,6 @@ function WagonsTablet() {
           onLayout={(event) => setGradientEnd(Math.round(event.nativeEvent.layout.y))}
         >
           <View style={{ flex: 5, gap: spacing.cardGap }}>
-            <SearchInput
-              value={query}
-              onChangeText={setQuery}
-              placeholder={t.wagons.searchPlaceholder}
-            />
             <ScrollView
               showsVerticalScrollIndicator={false}
               {...refresh}
@@ -352,7 +388,7 @@ function WagonsTablet() {
                   onChangeLocation={(location) => moveWagon(selected, location)}
                 />
               ) : wagons.isLoading ? null : (
-                <EmptyText text={t.wagons.selectWagon} />
+                <DetailPlaceholder icon={WAGON_ICON.inactive} text={t.wagons.selectWagon} />
               )}
             </ScrollView>
           </View>

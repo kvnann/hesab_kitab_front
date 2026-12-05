@@ -10,10 +10,10 @@ import {
   Hairline,
   PrimaryButton,
   SecondaryButton,
-  Segmented,
 } from '../../src/components/ui';
 import { createAndShareBackup, pickBackupFile, restoreBackup } from '../../src/features/backup';
 import { userFolderName } from '../../src/features/backupPaths';
+import { useAccountIsEmpty } from '../../src/features/queries';
 import {
   chooseAndroidBackupFolder,
   useAutoBackupStore,
@@ -22,11 +22,12 @@ import {
 import { font, layout } from '../../src/theme/tokens';
 import { ScreenBackground } from '../../src/components/screen';
 import { formatFullDate, toIsoDate, todayIso } from '../../src/utils/date';
-import { useTheme, useThemeStore, type Scheme } from '../../src/theme/theme';
+import { useTheme } from '../../src/theme/theme';
 import { useI18n } from '../../src/i18n';
 import { requireOnline } from '../../src/offline/network';
 import { confirmAction } from '../../src/utils/confirm';
-import { LanguageSelector } from '../../src/components/LanguageSelector';
+import { LanguagePicker } from '../../src/components/LanguagePicker';
+import { ThemePicker } from '../../src/components/ThemePicker';
 import { showError } from '../../src/offline/notice';
 
 export default function SettingsScreen() {
@@ -34,8 +35,6 @@ export default function SettingsScreen() {
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const user = useAuthStore((state) => state.user);
-  const scheme = useThemeStore((state) => state.pendingScheme ?? state.scheme);
-  const requestScheme = useThemeStore((state) => state.requestScheme);
 
   const [working, setWorking] = useState(false);
   const [done, setDone] = useState<string | null>(null);
@@ -104,20 +103,13 @@ export default function SettingsScreen() {
         </Card>
 
         <Text style={type.label}>{t.settings.languageSection}</Text>
-        <Card style={{ padding: 16 }}>
-          <LanguageSelector />
+        <Card style={{ paddingHorizontal: 16 }}>
+          <LanguagePicker variant="row" />
         </Card>
 
         <Text style={type.label}>{t.settings.appearanceSection}</Text>
-        <Card style={{ padding: 16, gap: 12 }}>
-          <Segmented
-            options={[
-              { value: 'dark' as Scheme, label: t.settings.dark },
-              { value: 'light' as Scheme, label: t.settings.light },
-            ]}
-            value={scheme}
-            onChange={requestScheme}
-          />
+        <Card style={{ padding: 16, gap: 14 }}>
+          <ThemePicker />
           <Text style={[type.secondary, { color: colors.text.tertiary, lineHeight: 18 }]}>
             {t.settings.rememberedHint}
           </Text>
@@ -244,6 +236,7 @@ function RestoreCard() {
   const { t } = useI18n();
   const [working, setWorking] = useState(false);
   const [done, setDone] = useState<string | null>(null);
+  const locked = useAccountIsEmpty() === false;
 
   async function restore(file: unknown) {
     setWorking(true);
@@ -295,8 +288,14 @@ function RestoreCard() {
       <SecondaryButton
         title={t.settings.restoreAction}
         onPress={() => void pick()}
-        disabled={working}
+        disabled={working || locked}
+        icon={locked ? 'lock-closed' : undefined}
       />
+      {locked ? (
+        <Text style={[type.secondary, { color: colors.text.tertiary, lineHeight: 18 }]}>
+          {t.settings.restoreLocked}
+        </Text>
+      ) : null}
       {done ? (
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
           <Ionicons name="checkmark-circle" size={18} color={colors.semantic.positive} />

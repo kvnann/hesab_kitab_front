@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { TextStyle } from 'react-native';
+import { Appearance, TextStyle } from 'react-native';
 import { create } from 'zustand';
 import { useIsTablet } from '../hooks/useIsTablet';
 import { darkColors, lightColors, type Palette } from './palettes';
@@ -7,42 +7,69 @@ import { font, tracking } from './tokens';
 import { readPreference, writePreference } from '../utils/preference';
 
 export type Scheme = 'dark' | 'light';
+export type ThemePreference = Scheme | 'system';
 
 const SCHEME_KEY = 'hesab_kitab.scheme';
 export const TABLET_TYPE_SCALE = 1.3;
 
-async function readScheme(): Promise<Scheme | null> {
-  const value = await readPreference(SCHEME_KEY);
-  return value === 'light' || value === 'dark' ? value : null;
+function isPreference(value: string | null): value is ThemePreference {
+  return value === 'light' || value === 'dark' || value === 'system';
+}
+
+function systemScheme(): Scheme {
+  return Appearance.getColorScheme() === 'dark' ? 'dark' : 'light';
+}
+
+function applyNativeAppearance(preference: ThemePreference): void {
+  try {
+    Appearance.setColorScheme(preference === 'system' ? 'unspecified' : preference);
+  } catch {
+    return;
+  }
 }
 
 interface ThemeState {
+  preference: ThemePreference;
   scheme: Scheme;
   pendingScheme: Scheme | null;
   setScheme: (scheme: Scheme) => void;
-  requestScheme: (scheme: Scheme) => void;
+  requestPreference: (preference: ThemePreference) => void;
   clearPending: () => void;
   hydrate: () => Promise<void>;
 }
 
 export const useThemeStore = create<ThemeState>((set, get) => ({
+  preference: 'light',
   scheme: 'light',
   pendingScheme: null,
-  setScheme: (scheme) => {
-    set({ scheme });
-    void writePreference(SCHEME_KEY, scheme);
-  },
-  requestScheme: (scheme) => {
-    const { scheme: current, pendingScheme } = get();
-    if (pendingScheme || scheme === current) return;
-    set({ pendingScheme: scheme });
+  setScheme: (scheme) => set({ scheme }),
+  requestPreference: (preference) => {
+    const { scheme, pendingScheme, preference: current } = get();
+    if (pendingScheme || preference === current) return;
+    applyNativeAppearance(preference);
+    const target = preference === 'system' ? systemScheme() : preference;
+    set({ preference, pendingScheme: target === scheme ? null : target });
+    void writePreference(SCHEME_KEY, preference);
   },
   clearPending: () => set({ pendingScheme: null }),
   hydrate: async () => {
-    const stored = await readScheme();
-    if (stored) set({ scheme: stored });
+    const stored = await readPreference(SCHEME_KEY);
+    const preference = isPreference(stored) ? stored : 'light';
+    applyNativeAppearance(preference);
+    set({ preference, scheme: preference === 'system' ? systemScheme() : preference });
+    if (!listening) {
+      listening = true;
+      Appearance.addChangeListener(({ colorScheme }) => {
+        const state = get();
+        if (state.preference !== 'system' || state.pendingScheme) return;
+        const next: Scheme = colorScheme === 'dark' ? 'dark' : 'light';
+        if (next !== state.scheme) set({ scheme: next });
+      });
+    }
   },
 }));
+
+let listening = false;
 
 const numeric: Pick<TextStyle, 'fontVariant'> = { fontVariant: ['tabular-nums'] };
 

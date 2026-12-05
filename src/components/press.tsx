@@ -39,6 +39,7 @@ export function PressScale({
 
   return (
     <AnimatedPressable
+      accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       disabled={disabled || !onPress}
       onPressIn={() => {

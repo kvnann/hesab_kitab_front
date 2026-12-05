@@ -258,11 +258,13 @@ export function SecondaryButton({
   onPress,
   disabled,
   tone = 'default',
+  icon,
 }: {
   title: string;
   onPress: () => void;
   disabled?: boolean;
   tone?: 'default' | 'danger';
+  icon?: keyof typeof Ionicons.glyphMap;
 }) {
   const { colors, scale } = useTheme();
   const styles = useMemo(() => createStyles(colors, scale), [colors, scale]);
@@ -273,7 +275,10 @@ export function SecondaryButton({
       disabled={disabled}
       style={[styles.secondaryButton, disabled && { opacity: 0.5 }]}
     >
-      <Text style={{ color, fontSize: 16, fontFamily: font.semibold }}>{title}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        {icon ? <Ionicons name={icon} size={18} color={color} /> : null}
+        <Text style={{ color, fontSize: 16, fontFamily: font.semibold }}>{title}</Text>
+      </View>
     </PressScale>
   );
 }
@@ -517,6 +522,77 @@ export function EmptyText({ text }: { text: string }) {
     <Text style={[type.secondary, { textAlign: 'center', paddingVertical: 28 }]}>
       {text}
     </Text>
+  );
+}
+
+export function HeaderPill({
+  icon,
+  label,
+  onPress,
+  tone = 'default',
+  iconOnly = false,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  onPress: () => void;
+  tone?: 'default' | 'danger';
+  iconOnly?: boolean;
+}) {
+  const { colors } = useTheme();
+  const color = tone === 'danger' ? colors.semantic.negative : colors.text.primary;
+  return (
+    <PressScale
+      onPress={onPress}
+      haptic
+      accessibilityLabel={label}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 8,
+        height: 48,
+        minWidth: 48,
+        paddingHorizontal: iconOnly ? 0 : 22,
+        borderRadius: radius.pill,
+        backgroundColor: colors.surface.glass,
+        borderWidth: layout.hairline,
+        borderColor: colors.surface.border,
+      }}
+    >
+      <Ionicons name={icon} size={tone === 'danger' ? 20 : 22} color={color} />
+      {iconOnly ? null : (
+        <Text style={{ fontSize: 16, fontFamily: font.semibold, color }}>{label}</Text>
+      )}
+    </PressScale>
+  );
+}
+
+export function DetailPlaceholder({
+  icon,
+  text,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  text: string;
+}) {
+  const { colors, type } = useTheme();
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 32 }}>
+      <View
+        style={{
+          width: 64,
+          height: 64,
+          borderRadius: 32,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: colors.surface.glass,
+          borderWidth: layout.hairline,
+          borderColor: colors.surface.border,
+        }}
+      >
+        <Ionicons name={icon} size={28} color={colors.text.tertiary} />
+      </View>
+      <Text style={[type.secondary, { textAlign: 'center', maxWidth: 340 }]}>{text}</Text>
+    </View>
   );
 }
 

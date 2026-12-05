@@ -214,12 +214,13 @@ export const en: Translations = {
     receivable: 'Owed to us',
     payable: 'We owe',
     searchPlaceholder: 'Search people',
+    newContact: 'Add new person',
     results: 'Results',
     balances: 'Balances',
     noResults: 'No one matches this name',
     empty: 'No people yet — they are added automatically when you create a transaction',
     swipeHint: 'Swipe left to reset a balance; people with a zero balance can be deleted',
-    selectContact: 'Select a person',
+    selectContact: 'Select a person to see their details',
     reset: 'Reset',
     resetTitle: 'Reset balance',
     resetMessage: (name, amount) =>
@@ -371,9 +372,11 @@ export const en: Translations = {
     user: 'User',
     signOut: 'Sign out',
     languageSection: 'LANGUAGE',
+    language: 'App language',
     appearanceSection: 'APPEARANCE',
     dark: 'Dark',
     light: 'Light',
+    system: 'System',
     rememberedHint: 'Your choice is saved and stays when you reopen the app.',
     backupSection: 'BACKUP',
     backupDescription:
@@ -391,6 +394,7 @@ export const en: Translations = {
     restoreDescription:
       'Pick a backup file (JSON). Restoring only works on an empty account: create a new account and restore the file there.',
     restoreAction: 'Restore from JSON file',
+    restoreLocked: 'This account already has data, so restoring is locked. Create a new, empty account to restore.',
     restoreTitle: 'Restore backup',
     restoreConfirm: (counts, date) =>
       `${counts}${date ? `\nBackup from ${date}` : ''}\n\nThis data will be written to your account.`,

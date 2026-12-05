@@ -135,6 +135,20 @@ export function useWagons(status: WagonStatus) {
   });
 }
 
+export function useAccountIsEmpty(): boolean | null {
+  const contacts = useContacts();
+  const open = useWagons('open');
+  const closed = useWagons('closed');
+  const cash = useCashTransactions();
+  if (!contacts.data || !open.data || !closed.data || !cash.data) return null;
+  return (
+    contacts.data.length === 0 &&
+    open.data.length === 0 &&
+    closed.data.length === 0 &&
+    cash.total === 0
+  );
+}
+
 export function useOpenWagons() {
   return useWagons('open');
 }

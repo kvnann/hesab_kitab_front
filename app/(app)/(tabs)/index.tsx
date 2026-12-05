@@ -3,7 +3,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import {
   Animated,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -22,11 +21,12 @@ import {
   SearchInput,
   SectionHeader,
 } from '../../../src/components/ui';
+import { PressScale } from '../../../src/components/press';
 import { LoadMoreFooter, TransactionList } from '../../../src/features/components';
 import { useCashSummary, useCashTransactions } from '../../../src/features/queries';
 import { useAuthStore } from '../../../src/auth/store';
 import { useIsTablet } from '../../../src/hooks/useIsTablet';
-import { font, layout, radius, spacing } from '../../../src/theme/tokens';
+import { font, layout, spacing } from '../../../src/theme/tokens';
 import { usePullToRefresh } from '../../../src/features/refresh';
 import { useLoadMoreOnScroll } from '../../../src/features/loadMore';
 import { firstName, formatAmount } from '../../../src/utils/format';
@@ -88,6 +88,10 @@ function DraftsButton({ count }: { count: number }) {
   );
 }
 
+const HERO_ACTION_SIZE = 52;
+const HERO_GRADIENT_TAIL = 48;
+const HERO_GRADIENT_FADE = 160;
+
 function KassaHero({
   net,
   loading,
@@ -118,25 +122,26 @@ function KassaHero({
           <PendingDelta delta={pending} balance={net} />
         </View>
       ) : null}
-      <Pressable
-        onPress={onPress}
-        accessibilityLabel={t.kassa.monthlyView}
-        style={({ pressed }) => [styles.heroPill, pressed && { opacity: 0.75 }]}
-      >
-        <Text style={styles.heroPillText}>{t.kassa.monthlyView}</Text>
-        <Ionicons name="chevron-forward" size={14} color={colors.text.primary} />
-      </Pressable>
-      {onAdd ? (
-        <Pressable
-          onPress={onAdd}
-          accessibilityRole="button"
-          accessibilityLabel={t.operation.newTitle}
-          style={({ pressed }) => [styles.addButton, pressed && { opacity: 0.8 }]}
+      <View style={styles.heroActions}>
+        {onAdd ? (
+          <PressScale
+            onPress={onAdd}
+            haptic
+            accessibilityLabel={t.operation.newTitle}
+            style={styles.heroAction}
+          >
+            <Ionicons name="add" size={28} color={colors.text.primary} />
+          </PressScale>
+        ) : null}
+        <PressScale
+          onPress={onPress}
+          haptic
+          accessibilityLabel={t.kassa.monthlyView}
+          style={styles.heroAction}
         >
-          <Ionicons name="add" size={18} color={colors.control.onPrimary} />
-          <Text style={styles.addButtonText}>{t.operation.newTitle}</Text>
-        </Pressable>
-      ) : null}
+          <Ionicons name="calendar-outline" size={22} color={colors.text.primary} />
+        </PressScale>
+      </View>
     </View>
   );
 }
@@ -235,7 +240,11 @@ function KassaPhone() {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollGradient scrollY={scrollY} height={gradientEnd > 0 ? insets.top + gradientEnd : 0} />
+      <ScrollGradient
+        scrollY={scrollY}
+        height={gradientEnd > 0 ? insets.top + gradientEnd : 0}
+        fade={HERO_GRADIENT_FADE}
+      />
       <View style={{ flex: 1, paddingTop: insets.top }}>
         <Animated.ScrollView
           ref={scrollRef}
@@ -266,7 +275,7 @@ function KassaPhone() {
             style={{ gap: CONTENT_GAP }}
             onLayout={(event) => {
               const { y, height } = event.nativeEvent.layout;
-              setGradientEnd(Math.round(y + height + CONTENT_GAP / 2));
+              setGradientEnd(Math.round(y + height + HERO_GRADIENT_TAIL));
             }}
           >
             <PageHeader
@@ -409,7 +418,7 @@ const createStyles = (colors: Palette) =>
   },
   hero: {
     alignItems: 'center',
-    paddingTop: 12,
+    paddingTop: 32,
     paddingBottom: 20,
   },
   heroLabel: {
@@ -423,37 +432,19 @@ const createStyles = (colors: Palette) =>
     color: colors.onHero.amount,
     textAlign: 'center',
   },
-  heroPill: {
-    marginTop: 18,
-    alignSelf: 'center',
+  heroActions: {
+    marginTop: 32,
     flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 16,
+  },
+  heroAction: {
+    width: HERO_ACTION_SIZE,
+    height: HERO_ACTION_SIZE,
+    borderRadius: HERO_ACTION_SIZE / 2,
     alignItems: 'center',
-    gap: 4,
-    backgroundColor: colors.onHero.pill,
-    borderRadius: radius.pill,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  heroPillText: {
-    color: colors.text.primary,
-    fontSize: 13,
-    fontFamily: font.semibold,
-  },
-  addButton: {
-    marginTop: 12,
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: colors.control.primary,
-    borderRadius: radius.pill,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-  },
-  addButtonText: {
-    color: colors.control.onPrimary,
-    fontSize: 14,
-    fontFamily: font.semibold,
+    justifyContent: 'center',
+    backgroundColor: colors.onHero.action,
   },
   hint: {
     fontSize: 12,
