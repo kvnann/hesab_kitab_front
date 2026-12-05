@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatGroupDate,
+  formatTime,
   groupByDate,
   formatShortDate,
   formatDayTitle,
@@ -106,5 +107,16 @@ describe('date utils (English)', () => {
     expect(formatGroupDate('2026-03-01', EN, '2026-03-01')).toBe('Today');
     expect(formatGroupDate('2026-02-20', EN, '2026-03-01')).toBe('Friday, February 20');
     expect(formatGroupDate('2025-12-31', EN, '2026-03-01')).toBe('December 31, 2025');
+  });
+});
+
+describe('formatTime', () => {
+  it('shows the local 24-hour time with leading zeros', () => {
+    expect(formatTime(new Date(2026, 11, 5, 9, 7).toISOString())).toBe('09:07');
+    expect(formatTime(new Date(2026, 11, 5, 23, 45).toISOString())).toBe('23:45');
+  });
+
+  it('returns null for a value that is not a time', () => {
+    expect(formatTime('not a date')).toBeNull();
   });
 });

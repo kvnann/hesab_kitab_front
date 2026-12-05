@@ -33,6 +33,7 @@ import { newClientId } from '../../src/utils/id';
 import { useSheetTopInset } from '../../src/hooks/useSheetTopInset';
 import { useKeyboardHeight } from '../../src/hooks/useKeyboardHeight';
 import { PressScale } from '../../src/components/press';
+import { showError } from '../../src/offline/notice';
 
 type Direction = 'income' | 'expense';
 
@@ -61,7 +62,6 @@ export default function CashEntryScreen() {
   const [date, setDate] = useState(draftBody?.date ?? todayIso());
   const [datePickerOpen, setDatePickerOpen] = useState(false);
   const [description, setDescription] = useState(draftBody?.description ?? '');
-  const [error, setError] = useState<string | null>(null);
 
   const parsed = parseAmount(amountText, 2);
   const amount = parsed ?? 0;
@@ -71,9 +71,8 @@ export default function CashEntryScreen() {
   const sign = direction === 'income' ? '+' : MINUS;
 
   function save() {
-    setError(null);
     if (!amountValid) {
-      setError(t.common.invalidAmount);
+      showError(t.common.invalidAmount);
       return;
     }
     const body: CreateTransactionBody = {
@@ -98,7 +97,7 @@ export default function CashEntryScreen() {
           router.back();
           return;
         }
-        setError(e instanceof Error ? e.message : t.common.saveFailed);
+        showError(e instanceof Error ? e.message : t.common.saveFailed);
       },
     });
   }
@@ -135,9 +134,9 @@ export default function CashEntryScreen() {
           onChange={setDirection}
         />
 
-        <Card style={{ padding: 20, alignItems: 'center' }}>
+        <View style={{ alignItems: 'center', paddingVertical: 8 }}>
           <Text style={type.secondary}>{t.common.amount}</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 6 }}>
             <Text style={[styles.amountText, { color: tone }]}>{sign}</Text>
             <TextInput
               value={amountText}
@@ -147,11 +146,17 @@ export default function CashEntryScreen() {
               placeholderTextColor={colors.text.tertiary}
               style={[styles.amountInput, { color: tone }]}
             />
-            <Text style={[styles.amountText, { color: tone }]}>{CURRENCY_SYMBOL}</Text>
+            <Text
+              style={[
+                styles.currency,
+                { color: amountText.trim() ? colors.text.secondary : colors.text.tertiary },
+              ]}
+            >
+              {CURRENCY_SYMBOL}
+            </Text>
           </View>
-        </Card>
+        </View>
 
-        <Text style={type.label}>{t.operation.detailsSection}</Text>
         <Card style={{ paddingHorizontal: 16 }}>
           <Pressable onPress={() => setDatePickerOpen((open) => !open)}>
             {({ pressed }) => (
@@ -180,16 +185,16 @@ export default function CashEntryScreen() {
                 mode="date"
                 locale={locale}
                 display={Platform.OS === 'ios' ? 'inline' : 'default'}
-                onChange={(_event, picked) => {
+                onValueChange={(_event, picked) => {
                   if (Platform.OS !== 'ios') setDatePickerOpen(false);
-                  if (picked) setDate(toIsoDate(picked));
+                  setDate(toIsoDate(picked));
                 }}
+                onDismiss={() => setDatePickerOpen(false)}
               />
             )
           ) : null}
         </Card>
 
-        <Text style={type.label}>{t.operation.descriptionSection}</Text>
         <Card style={{ padding: 16 }}>
           <TextInput
             value={description}
@@ -198,6 +203,8 @@ export default function CashEntryScreen() {
             placeholderTextColor={colors.text.tertiary}
             multiline
             style={{
+              paddingTop: 0,
+              paddingBottom: 0,
               fontSize: 16,
               fontFamily: font.regular,
               color: colors.text.primary,
@@ -210,9 +217,6 @@ export default function CashEntryScreen() {
           {t.cashEntry.hint}
         </Text>
 
-        {error ? (
-          <Text style={[type.secondary, { color: colors.semantic.negative }]}>{error}</Text>
-        ) : null}
 
       </ScrollView>
 
@@ -262,9 +266,10 @@ const createStyles = (colors: Palette) =>
     alignItems: 'center',
     justifyContent: 'center',
   },
-  amountText: { fontSize: 34, fontFamily: font.bold },
+  amountText: { fontSize: 44, fontFamily: font.bold },
+  currency: { marginLeft: 8, fontSize: 22, fontFamily: font.semibold },
   amountInput: {
-    fontSize: 34,
+    fontSize: 44,
     fontFamily: font.bold,
     minWidth: 60,
     textAlign: 'center',

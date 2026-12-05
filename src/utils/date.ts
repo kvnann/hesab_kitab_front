@@ -12,6 +12,12 @@ export function toIsoDate(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
+export function formatTime(iso: string): string | null {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
 export function todayIso(): string {
   return toIsoDate(new Date());
 }

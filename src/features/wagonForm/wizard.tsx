@@ -46,6 +46,7 @@ import {
 } from './model';
 import { BigInput, CashPill, LabeledInput, TotalsPills } from './wizardInputs';
 import { useSheetTopInset } from '../../hooks/useSheetTopInset';
+import { showError } from '../../offline/notice';
 
 const FOOTER_GAP = 10;
 
@@ -75,7 +76,6 @@ export function WagonWizard({
   const [fields, set] = useWagonFields(() => fieldsFrom(wagon, draftBody));
   const [step, setStep] = useState<WagonStep>(startsOnReview ? 'review' : 'number');
   const [returnToReview, setReturnToReview] = useState(startsOnReview);
-  const [error, setError] = useState<string | null>(null);
 
   const figures = wagonFigures(fields);
   const steps = stepsFor(fields);
@@ -88,7 +88,6 @@ export function WagonWizard({
     : previousStep(step, fields);
 
   function show(next: WagonStep) {
-    setError(null);
     if (next === 'review') {
       Keyboard.dismiss();
       setReturnToReview(true);
@@ -103,7 +102,7 @@ export function WagonWizard({
     }
     const invalid = validateStep(step, fields);
     if (invalid) {
-      setError(formErrorText(invalid, t));
+      showError(formErrorText(invalid, t));
       return;
     }
     const cleared = { ...fields, ...dropOrphanContacts(step, fields) };
@@ -117,14 +116,13 @@ export function WagonWizard({
   }
 
   function reportError(e: unknown) {
-    setError(e instanceof Error ? e.message : t.common.saveFailed);
+    showError(e instanceof Error ? e.message : t.common.saveFailed);
   }
 
   function submit() {
-    setError(null);
     const invalid = validateWagon(fields);
     if (invalid) {
-      setError(formErrorText(invalid, t));
+      showError(formErrorText(invalid, t));
       return;
     }
     if (wagon) {
@@ -228,11 +226,6 @@ export function WagonWizard({
             ) : null}
           </Animated.View>
 
-          {error ? (
-            <Text style={[type.secondary, styles.error, { color: colors.semantic.negative }]}>
-              {error}
-            </Text>
-          ) : null}
         </ScrollView>
 
         <View
@@ -561,9 +554,6 @@ const createStyles = (colors: Palette) =>
       height: '100%',
       borderRadius: radius.pill,
       backgroundColor: colors.text.primary,
-    },
-    error: {
-      textAlign: 'center',
     },
     footer: {
       flexDirection: 'row',

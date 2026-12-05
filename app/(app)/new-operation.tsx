@@ -23,6 +23,7 @@ import {
   Segmented,
 } from '../../src/components/ui';
 import {
+  useContacts,
   useCreateContact,
   useCreateTransaction,
   useDeleteTransaction,
@@ -35,7 +36,14 @@ import { PressScale } from '../../src/components/press';
 import { useKeyboardHeight } from '../../src/hooks/useKeyboardHeight';
 import { ContactSuggestions } from '../../src/features/components';
 import { confirmAction } from '../../src/utils/confirm';
-import { formatDayTitle, formatFullDate, parseIsoDate, toIsoDate, todayIso } from '../../src/utils/date';
+import {
+  formatDayTitle,
+  formatFullDate,
+  formatTime,
+  parseIsoDate,
+  toIsoDate,
+  todayIso,
+} from '../../src/utils/date';
 import { CURRENCY_SYMBOL, MINUS, formatAmount } from '../../src/utils/format';
 import { parseAmount } from '../../src/utils/number';
 import { useTheme } from '../../src/theme/theme';
@@ -46,6 +54,7 @@ import { isOnlineNow, requireOnline } from '../../src/offline/network';
 import { draftOfKind, isNetworkFailure, saveDraft } from '../../src/offline/save';
 import { newClientId } from '../../src/utils/id';
 import { useSheetTopInset } from '../../src/hooks/useSheetTopInset';
+import { showError } from '../../src/offline/notice';
 
 type Direction = 'income' | 'expense';
 
@@ -123,6 +132,8 @@ function OperationForm({
   const deleteTransaction = useDeleteTransaction();
 
   const isEdit = transaction !== null;
+  const time = transaction ? formatTime(transaction.createdAt) : null;
+  const withTime = (text: string) => (time ? `${text} · ${time}` : text);
   const [clientId] = useState(() => draftBody?.id ?? newClientId());
 
   const [direction, setDirection] = useState<Direction>(
@@ -146,12 +157,16 @@ function OperationForm({
   const [description, setDescription] = useState(
     transaction?.description ?? draftBody?.description ?? '',
   );
-  const [error, setError] = useState<string | null>(null);
 
+  const contacts = useContacts();
   const parsed = parseAmount(amountText, 2);
   const amount = parsed ?? 0;
   const amountValid = amountText.trim() === '' || parsed !== null;
-  const isContactOnly = !isEdit && amountValid && amount === 0;
+  const contactKey = contactName.trim().toLowerCase();
+  const contactExists =
+    contactKey !== '' &&
+    (contacts.data ?? []).some((contact) => contact.name.trim().toLowerCase() === contactKey);
+  const isContactOnly = !isEdit && amountValid && amount === 0 && !contactExists;
 
   const tone = isContactOnly
     ? colors.text.primary
@@ -163,17 +178,16 @@ function OperationForm({
     createContact.isPending || createTransaction.isPending || updateTransaction.isPending;
 
   function reportError(e: unknown) {
-    setError(e instanceof Error ? e.message : t.common.saveFailed);
+    showError(e instanceof Error ? e.message : t.common.saveFailed);
   }
 
   function save() {
-    setError(null);
     if (!amountValid) {
-      setError(t.common.invalidAmount);
+      showError(t.common.invalidAmount);
       return;
     }
     if (!contactName.trim()) {
-      setError(t.operation.contactRequired);
+      showError(t.operation.contactRequired);
       return;
     }
 
@@ -181,15 +195,19 @@ function OperationForm({
     const trimmedDescription = description.trim();
 
     if (amount === 0) {
+      if (contactExists && !isEdit && !draftId) {
+        showError(t.operation.amountZeroExistingContact);
+        return;
+      }
       if (isEdit || draftId) {
-        setError(t.operation.amountPositive);
+        showError(t.operation.amountPositive);
         return;
       }
       if (!requireOnline()) return;
       createContact.mutate(trimmedContact, {
         onSuccess: () => router.back(),
         onError: (e) =>
-          setError(
+          showError(
             e instanceof ApiError && e.status === 409
               ? t.operation.contactExists
               : e instanceof Error
@@ -284,7 +302,7 @@ function OperationForm({
             {isEdit ? t.operation.editTitle : t.operation.newTitle}
           </Text>
           <Text style={[type.body, { color: colors.text.secondary, marginTop: 4 }]}>
-            {formatDayTitle(date, t.dates)}
+            {withTime(formatDayTitle(date, t.dates))}
           </Text>
         </View>
 
@@ -297,9 +315,9 @@ function OperationForm({
           onChange={setDirection}
         />
 
-        <Card style={{ padding: 20, alignItems: 'center' }}>
+        <View style={{ alignItems: 'center', paddingVertical: 8 }}>
           <Text style={type.secondary}>{t.common.amount}</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 6 }}>
             {isContactOnly ? null : (
               <Text style={[styles.amountText, { color: tone }]}>{sign}</Text>
             )}
@@ -311,12 +329,39 @@ function OperationForm({
               placeholderTextColor={colors.text.tertiary}
               style={[styles.amountInput, { color: tone }]}
             />
-            <Text style={[styles.amountText, { color: tone }]}>{CURRENCY_SYMBOL}</Text>
+            <Text
+              style={[
+                styles.currency,
+                { color: amountText.trim() ? colors.text.secondary : colors.text.tertiary },
+              ]}
+            >
+              {CURRENCY_SYMBOL}
+            </Text>
           </View>
-        </Card>
+        </View>
 
-        <Text style={type.label}>{t.operation.detailsSection}</Text>
         <Card style={{ paddingHorizontal: 16 }}>
+          <View style={styles.detailRow}>
+            <Text style={[type.body, { color: colors.text.secondary }]}>{t.operation.contact}</Text>
+            <TextInput
+              value={contactName}
+              onChangeText={setContactName}
+              onFocus={() => setContactFocused(true)}
+              onBlur={() => setTimeout(() => setContactFocused(false), 150)}
+              placeholder={t.operation.contactPlaceholder}
+              placeholderTextColor={colors.text.tertiary}
+              style={styles.inlineInput}
+            />
+          </View>
+          <ContactSuggestions
+            query={contactName}
+            visible={contactFocused}
+            onPick={(name) => {
+              setContactName(name);
+              setContactFocused(false);
+            }}
+          />
+          <Hairline />
           <DetailRow
             label={t.common.date}
             value={formatFullDate(date, t.dates)}
@@ -339,35 +384,14 @@ function OperationForm({
                 mode="date"
                 locale={locale}
                 display={Platform.OS === 'ios' ? 'inline' : 'default'}
-                onChange={(_event, picked) => {
+                onValueChange={(_event, picked) => {
                   if (Platform.OS !== 'ios') setDatePickerOpen(false);
-                  if (picked) setDate(toIsoDate(picked));
+                  setDate(toIsoDate(picked));
                 }}
+                onDismiss={() => setDatePickerOpen(false)}
               />
             )
           ) : null}
-          <Hairline />
-
-          <View style={styles.detailRow}>
-            <Text style={[type.body, { color: colors.text.secondary }]}>{t.operation.contact}</Text>
-            <TextInput
-              value={contactName}
-              onChangeText={setContactName}
-              onFocus={() => setContactFocused(true)}
-              onBlur={() => setTimeout(() => setContactFocused(false), 150)}
-              placeholder={t.operation.contactPlaceholder}
-              placeholderTextColor={colors.text.tertiary}
-              style={styles.inlineInput}
-            />
-          </View>
-          <ContactSuggestions
-            query={contactName}
-            visible={contactFocused}
-            onPick={(name) => {
-              setContactName(name);
-              setContactFocused(false);
-            }}
-          />
         </Card>
 
         <Card style={{ padding: 16 }}>
@@ -385,7 +409,6 @@ function OperationForm({
           />
         </Card>
 
-        <Text style={type.label}>{t.operation.descriptionSection}</Text>
         <Card style={{ padding: 16 }}>
           <TextInput
             value={description}
@@ -394,6 +417,8 @@ function OperationForm({
             placeholderTextColor={colors.text.tertiary}
             multiline
             style={{
+              paddingTop: 0,
+              paddingBottom: 0,
               fontSize: 16,
               fontFamily: font.regular,
               color: colors.text.primary,
@@ -402,9 +427,6 @@ function OperationForm({
           />
         </Card>
 
-        {error ? (
-          <Text style={[type.secondary, { color: colors.semantic.negative }]}>{error}</Text>
-        ) : null}
 
         {isContactOnly ? (
           <Text style={[type.secondary, { color: colors.text.tertiary, lineHeight: 18 }]}>
@@ -482,11 +504,16 @@ function DetailRow({
 const createStyles = (colors: Palette) =>
   StyleSheet.create({
   amountText: {
-    fontSize: 34,
+    fontSize: 44,
     fontFamily: font.bold,
   },
+  currency: {
+    marginLeft: 8,
+    fontSize: 22,
+    fontFamily: font.semibold,
+  },
   amountInput: {
-    fontSize: 34,
+    fontSize: 44,
     fontFamily: font.bold,
     minWidth: 60,
     textAlign: 'center',

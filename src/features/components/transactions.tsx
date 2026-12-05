@@ -6,7 +6,7 @@ import { SwipeableRow } from '../../components/swipeableRow';
 import type { Transaction } from '../../api/types';
 import { AmountText, Avatar } from '../../components/ui';
 import { WAGON_AVATAR_ICON, type AvatarIcon } from '../../theme/icons';
-import { formatGroupDate, groupByDate } from '../../utils/date';
+import { formatGroupDate, formatTime, groupByDate } from '../../utils/date';
 import { formatAmount } from '../../utils/format';
 import { confirmAction } from '../../utils/confirm';
 import { transactionSignedAmount, type AmountMode } from '../amount';
@@ -67,7 +67,9 @@ export function TransactionRow({
   const styles = useMemo(() => createStyles(colors), [colors]);
   const signed = transactionSignedAmount(transaction, amountMode);
   const shownTitle = title ?? transactionTitle(transaction, t);
-  const shownSubtitle = subtitle === undefined ? transactionSubtitle(transaction, t) : subtitle;
+  const description = subtitle === undefined ? transactionSubtitle(transaction, t) : subtitle;
+  const time = formatTime(transaction.createdAt);
+  const shownSubtitle = [time, description].filter(Boolean).join(' · ');
   return (
     <View style={styles.txRow}>
       <Avatar

@@ -25,6 +25,7 @@ import { formatAmount } from '../../../../src/utils/format';
 import { useTheme } from '../../../../src/theme/theme';
 import { useI18n } from '../../../../src/i18n';
 import { requireOnline } from '../../../../src/offline/network';
+import { showError } from '../../../../src/offline/notice';
 
 export default function ContactInfoScreen() {
   const { colors, type } = useTheme();
@@ -37,7 +38,6 @@ export default function ContactInfoScreen() {
   const updateContact = useUpdateContact();
 
   const [notes, setNotes] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
   const data = contact.data;
@@ -45,7 +45,6 @@ export default function ContactInfoScreen() {
 
   function save() {
     if (!data || !requireOnline()) return;
-    setError(null);
     updateContact.mutate(
       { id: data.id, body: { description: value.trim() || null } },
       {
@@ -54,7 +53,7 @@ export default function ContactInfoScreen() {
           router.back();
         },
         onError: (e) =>
-          setError(e instanceof Error ? e.message : t.common.saveFailed),
+          showError(e instanceof Error ? e.message : t.common.saveFailed),
       },
     );
   }
@@ -106,6 +105,8 @@ export default function ContactInfoScreen() {
                 placeholderTextColor={colors.text.tertiary}
                 multiline
                 style={{
+                  paddingTop: 0,
+                  paddingBottom: 0,
                   fontSize: 16,
                   fontFamily: font.regular,
                   color: colors.text.primary,
@@ -114,9 +115,6 @@ export default function ContactInfoScreen() {
               />
             </Card>
 
-            {error ? (
-              <Text style={[type.secondary, { color: colors.semantic.negative }]}>{error}</Text>
-            ) : null}
 
             <PrimaryButton
               title={saved ? t.common.saved : t.common.save}

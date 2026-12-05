@@ -464,7 +464,7 @@ export function Checkbox({
       accessibilityState={{ checked: value }}
       style={({ pressed }) => [pressed && { opacity: 0.7 }]}
     >
-      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
         <View style={[styles.checkbox, value && styles.checkboxOn]}>
           {value ? (
             <Ionicons name="checkmark" size={16} color={colors.control.onPrimary} />

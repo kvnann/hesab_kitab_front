@@ -27,6 +27,7 @@ import { useI18n } from '../../src/i18n';
 import { requireOnline } from '../../src/offline/network';
 import { confirmAction } from '../../src/utils/confirm';
 import { LanguageSelector } from '../../src/components/LanguageSelector';
+import { showError } from '../../src/offline/notice';
 
 export default function SettingsScreen() {
   const { colors, type } = useTheme();
@@ -38,10 +39,8 @@ export default function SettingsScreen() {
 
   const [working, setWorking] = useState(false);
   const [done, setDone] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   async function backup() {
-    setError(null);
     setDone(null);
     setWorking(true);
     try {
@@ -52,7 +51,7 @@ export default function SettingsScreen() {
           (result.shared ? '' : `\n${t.settings.backupFile(result.fileName)}`),
       );
     } catch (e) {
-      setError(e instanceof Error ? e.message : t.settings.backupFailed);
+      showError(e instanceof Error ? e.message : t.settings.backupFailed);
     } finally {
       setWorking(false);
     }
@@ -148,9 +147,6 @@ export default function SettingsScreen() {
             </View>
           ) : null}
 
-          {error ? (
-            <Text style={[type.secondary, { color: colors.semantic.negative }]}>{error}</Text>
-          ) : null}
 
           <Text style={[type.secondary, { color: colors.text.tertiary, lineHeight: 18 }]}>
             {t.settings.backupWarning}
@@ -248,7 +244,6 @@ function RestoreCard() {
   const { t } = useI18n();
   const [working, setWorking] = useState(false);
   const [done, setDone] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   async function restore(file: unknown) {
     setWorking(true);
@@ -260,14 +255,13 @@ function RestoreCard() {
         ),
       );
     } catch (e) {
-      setError(e instanceof Error ? e.message : t.settings.restoreFailed);
+      showError(e instanceof Error ? e.message : t.settings.restoreFailed);
     } finally {
       setWorking(false);
     }
   }
 
   async function pick() {
-    setError(null);
     setDone(null);
     if (!requireOnline()) return;
     try {
@@ -289,7 +283,7 @@ function RestoreCard() {
         onConfirm: () => void restore(picked.file),
       });
     } catch (e) {
-      setError(e instanceof Error ? e.message : t.settings.restoreFailed);
+      showError(e instanceof Error ? e.message : t.settings.restoreFailed);
     }
   }
 
@@ -310,11 +304,6 @@ function RestoreCard() {
             {done}
           </Text>
         </View>
-      ) : null}
-      {error ? (
-        <Text style={[type.secondary, { color: colors.semantic.negative, lineHeight: 18 }]}>
-          {error}
-        </Text>
       ) : null}
     </Card>
   );

@@ -34,3 +34,7 @@ export function hideNotice(): void {
   hideTimer = null;
   useNoticeStore.setState({ visible: false });
 }
+
+export function showError(message: string): void {
+  showNotice({ icon: 'alert-circle', tone: 'danger', title: message });
+}

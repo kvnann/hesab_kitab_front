@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FullWindowOverlay } from 'react-native-screens';
 import { hideNotice, useNoticeStore, type NoticeTone } from '../offline/notice';
 import type { Palette } from '../theme/palettes';
 import { useTheme } from '../theme/theme';
@@ -16,6 +17,15 @@ function toneColor(tone: NoticeTone, colors: Palette): string {
 }
 
 export function TopNotice() {
+  if (Platform.OS !== 'ios') return <NoticeBanner />;
+  return (
+    <FullWindowOverlay>
+      <NoticeBanner />
+    </FullWindowOverlay>
+  );
+}
+
+function NoticeBanner() {
   const { colors, scale } = useTheme();
   const insets = useSafeAreaInsets();
   const styles = useMemo(() => createStyles(colors, scale), [colors, scale]);

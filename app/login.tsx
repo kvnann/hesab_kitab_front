@@ -8,6 +8,7 @@ import { FormField, PrimaryButton } from '../src/components/ui';
 import { font } from '../src/theme/tokens';
 import { useTheme } from '../src/theme/theme';
 import { useI18n } from '../src/i18n';
+import { showError } from '../src/offline/notice';
 
 export default function LoginScreen() {
   const { colors, type } = useTheme();
@@ -16,7 +17,6 @@ export default function LoginScreen() {
   const setSession = useAuthStore((state) => state.setSession);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const passwordRef = useRef<TextInputInstance>(null);
 
@@ -24,13 +24,12 @@ export default function LoginScreen() {
 
   async function submit() {
     if (!valid || busy) return;
-    setError(null);
     setBusy(true);
     try {
       const result = await authApi.login({ username: username.trim(), password });
       await setSession(result.user, result.tokens);
     } catch (e) {
-      setError(e instanceof Error ? e.message : t.auth.loginFailed);
+      showError(e instanceof Error ? e.message : t.auth.loginFailed);
     } finally {
       setBusy(false);
     }
@@ -66,9 +65,6 @@ export default function LoginScreen() {
         style={{ flex: 0 }}
       />
 
-      {error ? (
-        <Text style={[type.secondary, { color: colors.semantic.negative }]}>{error}</Text>
-      ) : null}
 
       <PrimaryButton
         title={t.auth.signIn}
