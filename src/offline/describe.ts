@@ -1,12 +1,10 @@
-import type { ComponentProps } from 'react';
-import type { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { Translations } from '../i18n';
 import { formatShortDate } from '../utils/date';
 import { CURRENCY_SYMBOL, formatAmount, formatMoney, formatNumber } from '../utils/format';
 import type { Draft } from './drafts';
 import { isCashOnly, wagonBuyTotal, wagonDraftProfit, wagonSellTotal } from './effects';
 
-type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
+import { WAGON_AVATAR_ICON, type AvatarIcon } from '../theme/icons';
 
 export function draftKindLabel(draft: Draft, t: Translations): string {
   if (draft.kind === 'transaction') {
@@ -27,12 +25,12 @@ export function draftTitle(draft: Draft, t: Translations): string {
   }
 }
 
-export function draftIcon(draft: Draft): IconName {
+export function draftIcon(draft: Draft): AvatarIcon {
   switch (draft.kind) {
     case 'transaction':
       return isCashOnly(draft.body) ? 'wallet-outline' : 'swap-horizontal';
     case 'wagon':
-      return 'train-car-box';
+      return WAGON_AVATAR_ICON;
     case 'wagonLocation':
       return 'map-marker-outline';
     case 'wagonStatus':

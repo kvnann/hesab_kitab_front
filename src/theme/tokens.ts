@@ -9,7 +9,7 @@ export const radius = {
 } as const;
 
 export const spacing = {
-  screen: 14,
+  screen: 18,
   cardGap: 10,
   card: 16,
   cardWide: 20,
@@ -30,17 +30,17 @@ export const layout = {
   cardRadius: radius.md,
   dayRowHeight: 68,
   listRowHeight: 68,
-  tabBarHeight: 54,
+  tabBarHeight: 64,
   tabBarRadius: radius.pill,
   tabBarMargin: 56,
   tabBarActiveInset: 4,
-  tabBarActiveRadius: 20,
+  tabBarActiveRadius: radius.pill,
   iconButton: 48,
   avatar: 44,
   searchHeight: 52,
   hairline: StyleSheet.hairlineWidth,
   tabletBreakpoint: 768,
-  scrollBottomInset: 114,
+  scrollBottomInset: 124,
 } as const;
 
 export const motion = {

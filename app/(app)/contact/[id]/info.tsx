@@ -106,7 +106,6 @@ export default function ContactInfoScreen() {
                 placeholderTextColor={colors.text.tertiary}
                 multiline
                 style={{
-                  minHeight: 180,
                   fontSize: 16,
                   fontFamily: font.regular,
                   color: colors.text.primary,

@@ -45,6 +45,7 @@ import {
   type WagonStep,
 } from './model';
 import { BigInput, CashPill, LabeledInput, TotalsPills } from './wizardInputs';
+import { useSheetTopInset } from '../../hooks/useSheetTopInset';
 
 const FOOTER_GAP = 10;
 
@@ -62,6 +63,7 @@ export function WagonWizard({
   const styles = useMemo(() => createStyles(colors), [colors]);
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const sheetTop = useSheetTopInset();
   const keyboardHeight = useKeyboardHeight();
   const createWagon = useCreateWagon();
   const updateWagon = useUpdateWagon();
@@ -182,7 +184,7 @@ export function WagonWizard({
   return (
     <ScreenBackground>
       <View style={{ flex: 1 }}>
-        <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+        <View style={[styles.header, { paddingTop: sheetTop }]}>
           <Text style={[type.sectionLabel, { textAlign: 'center' }]}>
             {title}
           </Text>
@@ -543,7 +545,7 @@ const createStyles = (colors: Palette) =>
     },
     content: {
       padding: layout.screenPadding,
-      paddingTop: 28,
+      paddingTop: 16,
       gap: 18,
       maxWidth: 640,
       width: '100%',

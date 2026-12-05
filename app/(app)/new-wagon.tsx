@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackButton } from '../../src/components/ui';
 import { ScreenBackground } from '../../src/components/screen';
 import { useWagon } from '../../src/features/queries';
@@ -9,6 +8,7 @@ import { WagonWizard } from '../../src/features/wagonForm/wizard';
 import { draftOfKind } from '../../src/offline/save';
 import { useTheme } from '../../src/theme/theme';
 import { layout } from '../../src/theme/tokens';
+import { useSheetTopInset } from '../../src/hooks/useSheetTopInset';
 
 export default function NewWagonScreen() {
   const params = useLocalSearchParams<{ id?: string; draftId?: string }>();
@@ -33,7 +33,7 @@ export default function NewWagonScreen() {
 
 function WagonFormSkeleton() {
   const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
+  const sheetTop = useSheetTopInset();
   return (
     <ScreenBackground>
       <View
@@ -41,7 +41,7 @@ function WagonFormSkeleton() {
           flex: 1,
           backgroundColor: colors.bg.base,
           padding: layout.screenPadding,
-          paddingTop: insets.top + 8,
+          paddingTop: sheetTop,
         }}
       >
         <BackButton />

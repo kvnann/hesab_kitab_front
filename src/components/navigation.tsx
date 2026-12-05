@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { usePathname, useRouter } from 'expo-router';
 import { useEffect, useMemo } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -16,6 +17,7 @@ import { useReduceTransparency } from '../hooks/useReduceTransparency';
 import type { Palette } from '../theme/palettes';
 import { useI18n, type Translations } from '../i18n';
 import { fadeColor } from '../theme/color';
+import { WAGON_ICON } from '../theme/icons';
 
 export interface NavItem {
   route: string;
@@ -26,7 +28,7 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { route: '/', labelKey: 'kassa', icon: 'wallet-outline', iconActive: 'wallet' },
-  { route: '/wagons', labelKey: 'wagons', icon: 'bus-outline', iconActive: 'bus' },
+  { route: '/wagons', labelKey: 'wagons', icon: WAGON_ICON.inactive, iconActive: WAGON_ICON.active },
   { route: '/people', labelKey: 'people', icon: 'people-outline', iconActive: 'people' },
 ];
 
@@ -35,6 +37,8 @@ export interface TabBarProps {
   navigateToTab: (routeKey: string) => void;
   onTabPress?: (index: number) => void;
 }
+
+const LIQUID_GLASS = Platform.OS === 'ios' && isLiquidGlassAvailable();
 
 export function FloatingTabBar({ state, navigateToTab, onTabPress }: TabBarProps) {
   const { colors, scheme } = useTheme();
@@ -54,21 +58,13 @@ export function FloatingTabBar({ state, navigateToTab, onTabPress }: TabBarProps
   }));
 
   const bottomGap = Math.round((Math.max(insets.bottom, 8) + 12) / 2);
-  const Chrome = solidChrome ? View : BlurView;
-  const chromeProps = solidChrome
-    ? {}
-    : { intensity: 40, tint: scheme === 'light' ? ('light' as const) : ('dark' as const) };
+  const liquidGlass = !solidChrome && LIQUID_GLASS;
 
-  return (
-    <View style={[styles.tabBarShadow, { bottom: Math.max(bottomGap, 10) }]}>
-      <Chrome
-        {...chromeProps}
-        style={[styles.tabBar, solidChrome ? styles.tabBarSolid : styles.tabBarMaterial]}
-      >
+  const items = (
+    <>
       <Animated.View style={[styles.indicatorSlot, { width: `${100 / count}%` }, indicator]}>
-        <View style={styles.indicator} />
+        <View style={[styles.indicator, liquidGlass && styles.indicatorGlass]} />
       </Animated.View>
-
       {state.routes.map((route, index) => {
         const item = NAV_ITEMS[index];
         if (!item) return null;
@@ -93,6 +89,35 @@ export function FloatingTabBar({ state, navigateToTab, onTabPress }: TabBarProps
           </Pressable>
         );
       })}
+    </>
+  );
+
+  if (liquidGlass) {
+    return (
+      <View style={[styles.tabBarGlassShadow, { bottom: Math.max(bottomGap, 10) }]}>
+        <GlassView
+          glassEffectStyle="regular"
+          colorScheme={scheme === 'light' ? 'light' : 'dark'}
+          style={[styles.tabBar, styles.tabBarGlass]}
+        >
+          {items}
+        </GlassView>
+      </View>
+    );
+  }
+
+  const Chrome = solidChrome ? View : BlurView;
+  const chromeProps = solidChrome
+    ? {}
+    : { intensity: 40, tint: scheme === 'light' ? ('light' as const) : ('dark' as const) };
+
+  return (
+    <View style={[styles.tabBarShadow, { bottom: Math.max(bottomGap, 10) }]}>
+      <Chrome
+        {...chromeProps}
+        style={[styles.tabBar, solidChrome ? styles.tabBarSolid : styles.tabBarMaterial]}
+      >
+        {items}
       </Chrome>
     </View>
   );
@@ -177,6 +202,18 @@ const createStyles = (colors: Palette) =>
     overflow: 'hidden',
     borderWidth: layout.hairline,
   },
+  tabBarGlassShadow: {
+    position: 'absolute',
+    left: layout.tabBarMargin,
+    right: layout.tabBarMargin,
+    height: layout.tabBarHeight,
+    borderRadius: radius.pill,
+    boxShadow: [{ offsetX: 0, offsetY: 4, blurRadius: 24, color: fadeColor(colors.tabBar.shadow, 0.15) }],
+  },
+  tabBarGlass: {
+    overflow: 'visible',
+    borderWidth: 0,
+  },
   tabBarMaterial: {
     backgroundColor: colors.tabBar.material,
     borderColor: colors.surface.border,
@@ -201,6 +238,9 @@ const createStyles = (colors: Palette) =>
     backgroundColor: colors.tabBar.activeCircle,
     borderWidth: layout.hairline,
     borderColor: colors.tabBar.activeBorder,
+  },
+  indicatorGlass: {
+    borderWidth: 0,
   },
   tabItem: {
     flex: 1,

@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
-import { ComponentProps, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SwipeableRow } from '../../components/swipeableRow';
 import type { Transaction } from '../../api/types';
 import { AmountText, Avatar } from '../../components/ui';
+import { WAGON_AVATAR_ICON, type AvatarIcon } from '../../theme/icons';
 import { formatGroupDate, groupByDate } from '../../utils/date';
 import { formatAmount } from '../../utils/format';
 import { confirmAction } from '../../utils/confirm';
@@ -34,16 +35,15 @@ function transactionSubtitle(transaction: Transaction, t: Translations): string 
   return parts.length ? parts.join(' · ') : null;
 }
 
-type AvatarIcon = ComponentProps<typeof Avatar>['icon'];
 
 function transactionIcon(
   transaction: Transaction,
   signed: number,
   amountMode: AmountMode,
   directionIcons: boolean,
-): AvatarIcon {
+): AvatarIcon | undefined {
   if (transaction.wagonSide === 'customs') return 'account-tie-hat';
-  if (transaction.source === 'wagon' || transaction.wagon) return 'train-car-box';
+  if (transaction.source === 'wagon' || transaction.wagon) return WAGON_AVATAR_ICON;
   if (!directionIcons || signed === 0) return directionIcons ? 'swap-horizontal' : undefined;
   const outgoing = amountMode === 'ledger' ? signed > 0 : signed < 0;
   return outgoing ? 'arrow-top-right' : 'arrow-bottom-left';

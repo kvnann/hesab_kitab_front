@@ -2,7 +2,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ComponentProps, ReactNode, Ref, useMemo } from 'react';
+import { ReactNode, Ref, useMemo } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -22,6 +22,7 @@ import { PressScale, lightHaptic } from './press';
 import { useTheme } from '../theme/theme';
 import type { Palette } from '../theme/palettes';
 import { useI18n } from '../i18n';
+import type { AvatarIcon } from '../theme/icons';
 
 const HERO_SHAPE = 190;
 
@@ -99,7 +100,7 @@ export function Avatar({
   name: string;
   size?: number;
   textSize?: number;
-  icon?: ComponentProps<typeof MaterialCommunityIcons>['name'];
+  icon?: AvatarIcon;
 }) {
   const { colors } = useTheme();
   return (
@@ -113,7 +114,14 @@ export function Avatar({
         justifyContent: 'center',
       }}
     >
-      {icon ? (
+      {typeof icon === 'object' ? (
+        <Ionicons
+          name={icon.ionicon}
+          size={size * 0.5}
+          color={colors.text.primary}
+          accessibilityLabel={name}
+        />
+      ) : icon ? (
         <MaterialCommunityIcons
           name={icon}
           size={size * 0.55}

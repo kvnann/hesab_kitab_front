@@ -6,15 +6,17 @@ import { layout } from '../../src/theme/tokens';
 import { ScreenBackground } from '../../src/components/screen';
 import { useTheme } from '../../src/theme/theme';
 import { useI18n } from '../../src/i18n';
+import { useSheetTopInset } from '../../src/hooks/useSheetTopInset';
 
 export default function KassaAddScreen() {
   const { colors, type } = useTheme();
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
+  const sheetTop = useSheetTopInset();
 
   return (
     <ScreenBackground>
-    <View style={{ flex: 1, paddingTop: insets.top }}>
+    <View style={{ flex: 1, paddingTop: sheetTop - 8 }}>
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{

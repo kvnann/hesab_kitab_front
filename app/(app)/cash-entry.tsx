@@ -3,7 +3,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState, useMemo } from 'react';
 import {
-  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
@@ -14,7 +13,6 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  BackButton,
   Card,
   PrimaryButton,
   Segmented,
@@ -32,8 +30,13 @@ import type { CreateTransactionBody } from '../../src/api/endpoints';
 import { isOnlineNow } from '../../src/offline/network';
 import { draftOfKind, isNetworkFailure, saveDraft } from '../../src/offline/save';
 import { newClientId } from '../../src/utils/id';
+import { useSheetTopInset } from '../../src/hooks/useSheetTopInset';
+import { useKeyboardHeight } from '../../src/hooks/useKeyboardHeight';
+import { PressScale } from '../../src/components/press';
 
 type Direction = 'income' | 'expense';
+
+const FOOTER_GAP = 10;
 
 export default function CashEntryScreen() {
   const { colors, type } = useTheme();
@@ -41,6 +44,8 @@ export default function CashEntryScreen() {
   const styles = useMemo(() => createStyles(colors), [colors]);
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const sheetTop = useSheetTopInset();
+  const keyboardHeight = useKeyboardHeight();
   const createTransaction = useCreateTransaction();
   const params = useLocalSearchParams<{ draftId?: string }>();
   const [draft] = useState(() => draftOfKind(params.draftId, 'transaction'));
@@ -100,15 +105,13 @@ export default function CashEntryScreen() {
 
   return (
     <ScreenBackground>
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <View style={{ flex: 1 }}>
       <ScrollView
+        style={{ flex: 1 }}
         contentContainerStyle={{
           padding: layout.screenPadding,
-          paddingTop: insets.top + 8,
-          paddingBottom: insets.bottom + 32,
+          paddingTop: sheetTop,
+          paddingBottom: 24,
           gap: 16,
           maxWidth: 560,
           width: '100%',
@@ -116,7 +119,6 @@ export default function CashEntryScreen() {
         }}
         keyboardShouldPersistTaps="handled"
       >
-        <BackButton />
         <View>
           <Text style={type.screenTitle}>{t.kassaAdd.cashOnlyTitle}</Text>
           <Text style={[type.body, { color: colors.text.secondary, marginTop: 4 }]}>
@@ -196,7 +198,6 @@ export default function CashEntryScreen() {
             placeholderTextColor={colors.text.tertiary}
             multiline
             style={{
-              minHeight: 96,
               fontSize: 16,
               fontFamily: font.regular,
               color: colors.text.primary,
@@ -213,19 +214,54 @@ export default function CashEntryScreen() {
           <Text style={[type.secondary, { color: colors.semantic.negative }]}>{error}</Text>
         ) : null}
 
-        <PrimaryButton
-          title={t.common.save}
-          onPress={save}
-          loading={createTransaction.isPending}
-        />
       </ScrollView>
-    </KeyboardAvoidingView>
+
+      <View
+        style={[
+          styles.footer,
+          { paddingBottom: (keyboardHeight > 0 ? keyboardHeight : insets.bottom) + FOOTER_GAP },
+        ]}
+      >
+        <PressScale
+          onPress={() => router.back()}
+          haptic
+          accessibilityLabel={t.common.cancel}
+          style={styles.closeButton}
+        >
+          <Ionicons name="close" size={24} color={colors.text.primary} />
+        </PressScale>
+        <View style={{ flex: 1 }}>
+          <PrimaryButton
+            title={t.common.save}
+            onPress={save}
+            loading={createTransaction.isPending}
+          />
+        </View>
+      </View>
+    </View>
     </ScreenBackground>
   );
 }
 
 const createStyles = (colors: Palette) =>
   StyleSheet.create({
+  footer: {
+    flexDirection: 'row',
+    gap: 10,
+    paddingHorizontal: layout.screenPadding,
+    paddingTop: FOOTER_GAP,
+    maxWidth: 560,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  closeButton: {
+    width: 56,
+    height: 56,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface.glassStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   amountText: { fontSize: 34, fontFamily: font.bold },
   amountInput: {
     fontSize: 34,

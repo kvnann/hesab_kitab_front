@@ -2,7 +2,6 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState, useMemo } from 'react';
 import {
-  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
@@ -32,6 +31,8 @@ import {
 } from '../../src/features/queries';
 import { font, layout, radius } from '../../src/theme/tokens';
 import { ScreenBackground } from '../../src/components/screen';
+import { PressScale } from '../../src/components/press';
+import { useKeyboardHeight } from '../../src/hooks/useKeyboardHeight';
 import { ContactSuggestions } from '../../src/features/components';
 import { confirmAction } from '../../src/utils/confirm';
 import { formatDayTitle, formatFullDate, parseIsoDate, toIsoDate, todayIso } from '../../src/utils/date';
@@ -44,6 +45,7 @@ import type { CreateTransactionBody } from '../../src/api/endpoints';
 import { isOnlineNow, requireOnline } from '../../src/offline/network';
 import { draftOfKind, isNetworkFailure, saveDraft } from '../../src/offline/save';
 import { newClientId } from '../../src/utils/id';
+import { useSheetTopInset } from '../../src/hooks/useSheetTopInset';
 
 type Direction = 'income' | 'expense';
 
@@ -74,9 +76,11 @@ export default function NewOperationScreen() {
   );
 }
 
+const FOOTER_GAP = 10;
+
 function OperationFormSkeleton() {
   const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
+  const sheetTop = useSheetTopInset();
   return (
     <ScreenBackground>
     <View
@@ -84,7 +88,7 @@ function OperationFormSkeleton() {
         flex: 1,
         backgroundColor: colors.bg.base,
         padding: layout.screenPadding,
-        paddingTop: insets.top + 8,
+        paddingTop: sheetTop,
       }}
     >
       <BackButton />
@@ -111,6 +115,8 @@ function OperationForm({
   const styles = useMemo(() => createStyles(colors), [colors]);
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const sheetTop = useSheetTopInset();
+  const keyboardHeight = useKeyboardHeight();
   const createContact = useCreateContact();
   const createTransaction = useCreateTransaction();
   const updateTransaction = useUpdateTransaction();
@@ -259,15 +265,13 @@ function OperationForm({
 
   return (
     <ScreenBackground>
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <View style={{ flex: 1 }}>
       <ScrollView
+        style={{ flex: 1 }}
         contentContainerStyle={{
           padding: layout.screenPadding,
-          paddingTop: insets.top + 8,
-          paddingBottom: insets.bottom + 32,
+          paddingTop: sheetTop,
+          paddingBottom: 24,
           gap: 16,
           maxWidth: 560,
           width: '100%',
@@ -275,7 +279,6 @@ function OperationForm({
         }}
         keyboardShouldPersistTaps="handled"
       >
-        <BackButton />
         <View>
           <Text style={type.screenTitle}>
             {isEdit ? t.operation.editTitle : t.operation.newTitle}
@@ -391,7 +394,6 @@ function OperationForm({
             placeholderTextColor={colors.text.tertiary}
             multiline
             style={{
-              minHeight: 96,
               fontSize: 16,
               fontFamily: font.regular,
               color: colors.text.primary,
@@ -410,12 +412,6 @@ function OperationForm({
           </Text>
         ) : null}
 
-        <PrimaryButton
-          title={isContactOnly ? t.operation.createContact : t.common.save}
-          onPress={save}
-          loading={saving}
-        />
-
         {isEdit ? (
           <Pressable
             onPress={remove}
@@ -429,7 +425,30 @@ function OperationForm({
           </Pressable>
         ) : null}
       </ScrollView>
-    </KeyboardAvoidingView>
+
+      <View
+        style={[
+          styles.footer,
+          { paddingBottom: (keyboardHeight > 0 ? keyboardHeight : insets.bottom) + FOOTER_GAP },
+        ]}
+      >
+        <PressScale
+          onPress={() => router.back()}
+          haptic
+          accessibilityLabel={t.common.cancel}
+          style={styles.closeButton}
+        >
+          <Ionicons name="close" size={24} color={colors.text.primary} />
+        </PressScale>
+        <View style={{ flex: 1 }}>
+          <PrimaryButton
+            title={isContactOnly ? t.operation.createContact : t.common.save}
+            onPress={save}
+            loading={saving}
+          />
+        </View>
+      </View>
+    </View>
     </ScreenBackground>
   );
 }
@@ -497,6 +516,23 @@ const createStyles = (colors: Palette) =>
     fontSize: 15,
     fontFamily: font.regular,
     color: colors.text.primary,
+  },
+  footer: {
+    flexDirection: 'row',
+    gap: 10,
+    paddingHorizontal: layout.screenPadding,
+    paddingTop: FOOTER_GAP,
+    maxWidth: 560,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  closeButton: {
+    width: 56,
+    height: 56,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface.glassStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   deleteButton: {
     height: 56,

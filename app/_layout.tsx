@@ -27,8 +27,10 @@ import { queryClient } from '../src/features/queryClient';
 import { log, startLogging } from '../src/logging/logger';
 import { hydrateDrafts, syncDrafts } from '../src/offline/drafts';
 import { startOfflineSupport } from '../src/offline/start';
+import { lockPhonesToPortrait } from '../src/utils/orientation';
 
 startLogging();
+lockPhonesToPortrait();
 startOfflineSupport();
 
 export function ErrorBoundary(props: ErrorBoundaryProps) {
