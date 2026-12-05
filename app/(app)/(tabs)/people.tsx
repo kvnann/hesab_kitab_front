@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ScrollGradient } from '../../../src/components/scrollGradient';
-import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
+import { SwipeableRow } from '../../../src/components/swipeableRow';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Contact } from '../../../src/api/types';
 import {
@@ -102,9 +102,9 @@ function SwipeableContactRow({
   const row = useGroupRowStyles();
   const settled = contact.owesUs === 0;
   return (
-    <Swipeable
+    <SwipeableRow
       overshootFriction={8}
-      renderRightActions={() => (
+      rightActions={() => (
         <View style={row.swipeActions}>
           {settled ? (
             <Pressable
@@ -146,7 +146,7 @@ function SwipeableContactRow({
           pending={<ContactPending name={contact.name} balance={contact.owesUs} />}
         />
       </Pressable>
-    </Swipeable>
+    </SwipeableRow>
   );
 }
 

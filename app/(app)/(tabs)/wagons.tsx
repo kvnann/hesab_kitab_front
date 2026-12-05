@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ScrollGradient } from '../../../src/components/scrollGradient';
-import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
+import { SwipeableRow } from '../../../src/components/swipeableRow';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Wagon, WagonLocation, WagonStatus } from '../../../src/api/types';
 import {
@@ -57,10 +57,10 @@ function SwipeableWagon({
   const { t } = useI18n();
   const styles = useMemo(() => createStyles(colors), [colors]);
   return (
-    <Swipeable
+    <SwipeableRow
       containerStyle={styles.rowClip}
       overshootFriction={8}
-      renderRightActions={() => (
+      rightActions={() => (
         <Pressable
           onPress={() => onToggle(wagon)}
           style={[
@@ -96,7 +96,7 @@ function SwipeableWagon({
         selected={selected}
         badge={pending ? <DraftBadge size={22} /> : undefined}
       />
-    </Swipeable>
+    </SwipeableRow>
   );
 }
 

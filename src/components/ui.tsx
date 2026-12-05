@@ -14,6 +14,7 @@ import {
   TextInputProps,
   View,
   ViewStyle,
+  type TextInputInstance,
 } from 'react-native';
 import { font, layout, radius, spacing } from '../theme/tokens';
 import { amountTone, initialOf } from '../utils/format';
@@ -372,7 +373,7 @@ export function FormField({
   style,
   ref,
   ...inputProps
-}: TextInputProps & { label?: string; style?: ViewStyle; ref?: Ref<TextInput> }) {
+}: TextInputProps & { label?: string; style?: ViewStyle; ref?: Ref<TextInputInstance> }) {
   const { colors, type, scale } = useTheme();
   const styles = useMemo(() => createStyles(colors, scale), [colors, scale]);
   return (
@@ -552,10 +553,7 @@ const createStyles = (colors: Palette, scale: number) =>
     backgroundColor: colors.segment.active,
     ...Platform.select({
       ios: {
-        shadowColor: '#000000',
-        shadowOpacity: 0.08,
-        shadowRadius: 4,
-        shadowOffset: { width: 0, height: 1 },
+        boxShadow: [{ offsetX: 0, offsetY: 1, blurRadius: 8, color: 'rgba(0,0,0,0.08)' }],
       },
       default: {},
     }),

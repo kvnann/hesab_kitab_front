@@ -49,7 +49,7 @@ function persist(drafts: Draft[]): void {
   try {
     const file = draftsFile();
     if (!file.exists) file.create();
-    file.write(JSON.stringify(drafts));
+    file.writeSync(JSON.stringify(drafts));
   } catch (error) {
     log.error('drafts_save_failed', '', { error, details: { count: drafts.length } });
   }
@@ -59,7 +59,7 @@ function keepBrokenCopy(text: string): void {
   try {
     const file = new File(Paths.document, BROKEN_DRAFTS_FILE);
     if (!file.exists) file.create();
-    file.write(text);
+    file.writeSync(text);
   } catch (error) {
     log.error('drafts_backup_failed', '', { error });
   }

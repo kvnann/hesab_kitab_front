@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Pressable, Text, TextInput } from 'react-native';
+import { Pressable, Text, type TextInputInstance } from 'react-native';
 import { authApi } from '../src/api/endpoints';
 import { useAuthStore } from '../src/auth/store';
 import { AuthLayout } from '../src/components/AuthLayout';
@@ -18,7 +18,7 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const passwordRef = useRef<TextInput>(null);
+  const passwordRef = useRef<TextInputInstance>(null);
 
   const valid = username.trim().length > 0 && password.length > 0;
 

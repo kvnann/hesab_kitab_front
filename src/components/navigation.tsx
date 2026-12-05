@@ -15,6 +15,7 @@ import { useTheme } from '../theme/theme';
 import { useReduceTransparency } from '../hooks/useReduceTransparency';
 import type { Palette } from '../theme/palettes';
 import { useI18n, type Translations } from '../i18n';
+import { fadeColor } from '../theme/color';
 
 export interface NavItem {
   route: string;
@@ -31,11 +32,11 @@ export const NAV_ITEMS: NavItem[] = [
 
 export interface TabBarProps {
   state: { index: number; routes: { key: string; name: string }[] };
-  navigation: { navigate: (name: string) => void };
+  navigateToTab: (routeKey: string) => void;
   onTabPress?: (index: number) => void;
 }
 
-export function FloatingTabBar({ state, navigation, onTabPress }: TabBarProps) {
+export function FloatingTabBar({ state, navigateToTab, onTabPress }: TabBarProps) {
   const { colors, scheme } = useTheme();
   const { t } = useI18n();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -79,7 +80,7 @@ export function FloatingTabBar({ state, navigation, onTabPress }: TabBarProps) {
             onPress={() => {
               if (!active) selectionHaptic();
               onTabPress?.(index);
-              navigation.navigate(route.name);
+              navigateToTab(route.key);
             }}
             accessibilityLabel={t.nav[item.labelKey]}
             accessibilityState={{ selected: active }}
@@ -162,10 +163,9 @@ const createStyles = (colors: Palette) =>
     borderRadius: radius.pill,
     ...Platform.select({
       ios: {
-        shadowColor: colors.tabBar.shadow,
-        shadowOpacity: 0.4,
-        shadowRadius: 20,
-        shadowOffset: { width: 0, height: 8 },
+        boxShadow: [
+          { offsetX: 0, offsetY: 8, blurRadius: 40, color: fadeColor(colors.tabBar.shadow, 0.4) },
+        ],
       },
       default: {},
     }),

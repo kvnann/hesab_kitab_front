@@ -30,7 +30,7 @@ export async function createAndShareBackup(): Promise<BackupResult> {
   const file = new File(Paths.cache, fileName);
   if (file.exists) file.delete();
   file.create();
-  file.write(JSON.stringify(backup, null, 2));
+  file.writeSync(JSON.stringify(backup, null, 2));
 
   const canShare = await Sharing.isAvailableAsync();
   if (canShare) {

@@ -84,7 +84,7 @@ export async function flushLocalLogs(): Promise<void> {
         prune(dir, first.folder);
         const name = logFileName(first.day);
         const file = findFile(dir, name) ?? dir.createFile(name, 'text/plain');
-        file.write(`${lines.map((item) => item.line).join('\n')}\n`, { append: true });
+        file.writeSync(`${lines.map((item) => item.line).join('\n')}\n`, { append: true });
       } catch {
         folders.delete(first.folder);
       }

@@ -11,6 +11,7 @@ import {
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type ScrollViewInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -202,7 +203,7 @@ function KassaPhone() {
   const { count: draftCount } = useKassaDrafts();
   const refresh = usePullToRefresh();
   const loadMore = useLoadMoreOnScroll(transactions);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const [searchHeight, setSearchHeight] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(0);
   const [gradientEnd, setGradientEnd] = useState(0);

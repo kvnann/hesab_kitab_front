@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ComponentProps, useMemo } from 'react';
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
+import { SwipeableRow } from '../../components/swipeableRow';
 import type { Transaction } from '../../api/types';
 import { AmountText, Avatar } from '../../components/ui';
 import { formatGroupDate, groupByDate } from '../../utils/date';
@@ -225,10 +225,10 @@ export function TransactionList({
     );
 
     return (
-      <Swipeable
+      <SwipeableRow
         key={transaction.id}
         overshootFriction={8}
-        renderRightActions={() => actions}
+        rightActions={() => actions}
       >
           <Pressable
             onPress={() => openTransaction(transaction)}
@@ -245,7 +245,7 @@ export function TransactionList({
               directionIcons={directionIcons}
             />
         </Pressable>
-      </Swipeable>
+      </SwipeableRow>
     );
   }
 

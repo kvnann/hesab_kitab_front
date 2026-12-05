@@ -44,7 +44,7 @@ function persist(): void {
   try {
     const file = logFile();
     if (!file.exists) file.create();
-    file.write(JSON.stringify(queue));
+    file.writeSync(JSON.stringify(queue));
   } catch {
     return;
   }

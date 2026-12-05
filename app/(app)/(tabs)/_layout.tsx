@@ -25,7 +25,7 @@ export default function TabsLayout() {
           : (props) => (
               <FloatingTabBar
                 state={props.state}
-                navigation={{ navigate: (name: string) => props.navigation.navigate(name) }}
+                navigateToTab={props.navigateToTab}
                 onTabPress={setActiveTab}
               />
             )

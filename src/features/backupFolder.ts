@@ -74,5 +74,5 @@ export function findFile(dir: Directory, name: string): File | null {
 
 export function replaceFile(dir: Directory, name: string, mimeType: string, content: string): void {
   findFile(dir, name)?.delete();
-  dir.createFile(name, mimeType).write(content);
+  dir.createFile(name, mimeType).writeSync(content);
 }

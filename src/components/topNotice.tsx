@@ -7,6 +7,7 @@ import { hideNotice, useNoticeStore, type NoticeTone } from '../offline/notice';
 import type { Palette } from '../theme/palettes';
 import { useTheme } from '../theme/theme';
 import { font, layout } from '../theme/tokens';
+import { fadeColor } from '../theme/color';
 
 function toneColor(tone: NoticeTone, colors: Palette): string {
   if (tone === 'danger') return colors.semantic.negative;
@@ -121,10 +122,9 @@ function createStyles(colors: Palette, scale: number) {
       borderColor: colors.tabBar.materialEdge,
       ...Platform.select({
         ios: {
-          shadowColor: colors.tabBar.shadow,
-          shadowOpacity: 0.25,
-          shadowRadius: 16,
-          shadowOffset: { width: 0, height: 6 },
+          boxShadow: [
+            { offsetX: 0, offsetY: 6, blurRadius: 32, color: fadeColor(colors.tabBar.shadow, 0.25) },
+          ],
         },
         default: {},
       }),

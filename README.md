@@ -7,7 +7,7 @@ its tablet variant; the phone design wins wherever they differ.
 
 ## Stack
 
-- **Expo SDK 57** (React Native 0.86, React 19), TypeScript strict
+- **Expo SDK 58** (React Native 0.88, React 19.3), TypeScript strict
 - **expo-router** file-based navigation with protected routes (auth gate)
 - **TanStack Query** for server state, **zustand** for the session
 - **Refresh-token auth**: access token in memory, refresh token in the device
@@ -55,23 +55,18 @@ pnpm ios            # iOS simulator  (verified working)
 pnpm android        # Android emulator / device
 ```
 
-### ⚠️ The App Store version of Expo Go will NOT open this project
+### Running it
 
-This project is on **SDK 57**, but since May 2026 Apple has not approved Expo's
-newer Expo Go builds, so the **App Store copy is still stuck on SDK 54**. Opening
-the QR code with it fails with *"Project is incompatible with this version of
-Expo Go"* — no matter how up to date your Expo Go is. That is an Apple/Expo
-distribution problem, not a bug in this project. Working options:
+The project is on **SDK 58**, so it opens in the current Expo Go (SDK 58) from the
+App Store or Play Store: `pnpm start` and scan the QR code. Expo Go only opens
+projects on its own SDK version.
 
 | Target | How | Notes |
 |---|---|---|
-| **iOS simulator** | `pnpm ios` | Expo CLI installs the correct SDK 57 Expo Go automatically. Needs Xcode 26.4+. |
-| **Physical Android phone** | Install the SDK 57 APK from [expo.dev/go](https://expo.dev/go?sdkVersion=57), then `pnpm start` and scan the QR | Easiest route of all — Expo Go for Android ships outside the Play Store, so SDK 57 is available today. **No Android Studio needed.** |
-| **Android emulator** | `pnpm android` | Requires Android Studio + a JDK (neither is installed on this machine yet). |
-| **Physical iPhone** | `npx expo run:ios --device` | Builds a *development build* — your own app, not Expo Go. Free personal Apple ID is enough; plug the phone in and pick it from the list. |
-
-Building a development build is what Expo now recommends over Expo Go for any
-real project, so the iPhone route above is the durable one.
+| **Phone with Expo Go** | `pnpm start`, scan the QR | Phone and computer on the same network. |
+| **iOS simulator** | `pnpm ios` | Builds the development build. `pnpm start` then `i` opens it in Expo Go instead (the CLI installs the matching Expo Go). |
+| **Android emulator** | `pnpm android` | Requires Android Studio + a JDK. |
+| **Physical iPhone, own build** | `npx expo run:ios --device` | A *development build*: your own app, not Expo Go. Needed to test native modules Expo Go doesn't include. |
 
 ### API URL
 

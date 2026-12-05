@@ -7,6 +7,7 @@ import {
   TextInput,
   View,
   type KeyboardTypeOptions,
+  type TextInputInstance,
 } from 'react-native';
 import { lightHaptic } from '../../components/press';
 import { useI18n } from '../../i18n';
@@ -37,7 +38,7 @@ export function BigInput({
 }) {
   const { colors, scale } = useTheme();
   const styles = useMemo(() => createStyles(colors, scale), [colors, scale]);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   const [width, setWidth] = useState(0);
   return (
     <Pressable onPress={() => inputRef.current?.focus()} style={styles.bigRow}>
@@ -91,7 +92,7 @@ export function LabeledInput({
 }) {
   const { colors, type, scale } = useTheme();
   const styles = useMemo(() => createStyles(colors, scale), [colors, scale]);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   return (
     <Pressable onPress={() => inputRef.current?.focus()} style={styles.box}>
       <Text style={type.caption}>{label}</Text>

@@ -7,7 +7,6 @@
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.hesabkitab.app"
@@ -44,7 +43,8 @@
           "enableFileSharing": true,
           "supportsOpeningDocumentsInPlace": true
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "extra": {
       "router": {},
