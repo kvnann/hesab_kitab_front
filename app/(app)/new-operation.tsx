@@ -10,6 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { CaretEndInput } from '../../src/components/caretEndInput';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../src/api/http';
@@ -321,7 +322,7 @@ function OperationForm({
             {isContactOnly ? null : (
               <Text style={[styles.amountText, { color: tone }]}>{sign}</Text>
             )}
-            <TextInput
+            <CaretEndInput
               value={amountText}
               onChangeText={setAmountText}
               keyboardType="decimal-pad"

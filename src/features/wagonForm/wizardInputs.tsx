@@ -9,6 +9,7 @@ import {
   type KeyboardTypeOptions,
   type TextInputInstance,
 } from 'react-native';
+import { CaretEndInput } from '../../components/caretEndInput';
 import { lightHaptic } from '../../components/press';
 import { useI18n } from '../../i18n';
 import type { Palette } from '../../theme/palettes';
@@ -25,12 +26,14 @@ export function BigInput({
   keyboardType,
   maxLength,
   accessibilityLabel,
+  autoFocus = true,
   onSubmit,
 }: {
   value: string;
   onChangeText: (text: string) => void;
   placeholder: string;
   unit?: string;
+  autoFocus?: boolean;
   keyboardType: KeyboardTypeOptions;
   maxLength?: number;
   accessibilityLabel: string;
@@ -49,8 +52,8 @@ export function BigInput({
       >
         {value || placeholder}
       </Text>
-      <TextInput
-        ref={inputRef}
+      <CaretEndInput
+        inputRef={inputRef}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
@@ -59,7 +62,7 @@ export function BigInput({
         keyboardType={keyboardType}
         maxLength={maxLength}
         accessibilityLabel={unit ? `${accessibilityLabel}, ${unit}` : accessibilityLabel}
-        autoFocus
+        autoFocus={autoFocus}
         submitBehavior="submit"
         onSubmitEditing={onSubmit}
         style={[styles.bigText, { width: width + 4 }]}

@@ -7,6 +7,7 @@ import Reanimated, {
   type SharedValue,
 } from 'react-native-reanimated';
 
+const SWIPE_START = 24;
 const HIDDEN_BELOW = 0.05;
 const OPAQUE_FROM = 0.5;
 
@@ -30,6 +31,8 @@ type SwipeableRowProps = Omit<ComponentProps<typeof Swipeable>, 'renderRightActi
 export function SwipeableRow({ rightActions, ...props }: SwipeableRowProps) {
   return (
     <Swipeable
+      dragOffsetFromLeft={SWIPE_START}
+      dragOffsetFromRight={-SWIPE_START}
       {...props}
       renderRightActions={(progress) => (
         <HiddenWhenClosed progress={progress}>{rightActions()}</HiddenWhenClosed>

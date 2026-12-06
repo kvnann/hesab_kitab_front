@@ -16,5 +16,5 @@ export function useLoadMoreOnScroll(paged: {
     if (distanceFromEnd < LOAD_MORE_THRESHOLD) void fetchNextPage();
   }
 
-  return { onScroll, scrollEventThrottle: 100 };
+  return { onScroll, scrollEventThrottle: 16 };
 }

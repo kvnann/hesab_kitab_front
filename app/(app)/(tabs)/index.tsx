@@ -1,17 +1,12 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import {
-  Animated,
-  ScrollView,
   StyleSheet,
   Text,
   View,
-  type LayoutChangeEvent,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-  type ScrollViewInstance,
 } from 'react-native';
+import { ElasticScrollView } from '../../../src/components/elasticScrollView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   EmptyText,
@@ -34,6 +29,8 @@ import { useTheme } from '../../../src/theme/theme';
 import type { Palette } from '../../../src/theme/palettes';
 import { LANGUAGES, useI18n } from '../../../src/i18n';
 import { KassaAddChoices } from '../../../src/features/kassaAddChoices';
+import { useUnderStatusBarScroll } from '../../../src/hooks/useUnderStatusBarScroll';
+import { PhoneTopBar } from '../../../src/components/phoneTopBar';
 import { ScrollGradient } from '../../../src/components/scrollGradient';
 import { useDebouncedValue } from '../../../src/hooks/useDebouncedValue';
 import { expandSearchQuery } from '../../../src/utils/search';
@@ -206,78 +203,50 @@ function KassaPhone() {
   const { query, setQuery, search, searching } = useKassaSearch();
   const { cash, transactions, items, greetingName } = useKassaData(search);
   const { count: draftCount } = useKassaDrafts();
-  const refresh = usePullToRefresh();
+  const refresh = usePullToRefresh(insets.top);
   const loadMore = useLoadMoreOnScroll(transactions);
-  const scrollRef = useRef<ScrollViewInstance>(null);
-  const [searchHeight, setSearchHeight] = useState(0);
-  const [viewportHeight, setViewportHeight] = useState(0);
   const [gradientEnd, setGradientEnd] = useState(0);
-  const [scrollY] = useState(() => new Animated.Value(0));
-  const onScroll = Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
-    useNativeDriver: true,
-    listener: loadMore.onScroll,
-  });
-
-  function onSearchLayout(event: LayoutChangeEvent) {
-    const height = Math.round(event.nativeEvent.layout.height) + CONTENT_GAP;
-    if (height === searchHeight) return;
-    const firstLayout = searchHeight === 0;
-    setSearchHeight(height);
-    if (firstLayout) {
-      requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: height, animated: false }));
-    }
-  }
-
-  function settle(y: number) {
-    if (query || searchHeight === 0 || y <= 0 || y >= searchHeight) return;
-    scrollRef.current?.scrollTo({ y: y < searchHeight / 2 ? 0 : searchHeight, animated: true });
-  }
-
-  function onScrollEndDrag(event: NativeSyntheticEvent<NativeScrollEvent>) {
-    const velocity = event.nativeEvent.velocity?.y ?? 0;
-    if (Math.abs(velocity) < 0.2) settle(event.nativeEvent.contentOffset.y);
-  }
+  const [heroTop, setHeroTop] = useState(0);
+  const [headerHeight, setHeaderHeight] = useState(0);
+  const { scrollRef, scrollY, contentTop, layoutTop, scrollProps } = useUnderStatusBarScroll();
 
   return (
     <View style={{ flex: 1 }}>
       <ScrollGradient
         scrollY={scrollY}
-        height={gradientEnd > 0 ? insets.top + gradientEnd : 0}
+        height={gradientEnd > 0 ? gradientEnd : 0}
         fade={HERO_GRADIENT_FADE}
       />
-      <View style={{ flex: 1, paddingTop: insets.top }}>
-        <Animated.ScrollView
-          ref={scrollRef}
+      <View style={{ flex: 1 }}>
+        <ElasticScrollView
+          scrollRef={scrollRef}
+          {...scrollProps}
           style={{ flex: 1 }}
           {...refresh}
           {...loadMore}
-          onScroll={onScroll}
-          onLayout={(event) => setViewportHeight(event.nativeEvent.layout.height)}
-          onScrollEndDrag={onScrollEndDrag}
-          onMomentumScrollEnd={(event) => settle(event.nativeEvent.contentOffset.y)}
           keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[
             styles.content,
-            viewportHeight > 0 && { minHeight: viewportHeight + searchHeight },
+            { paddingTop: contentTop + 12 },
           ]}
         >
-          <View onLayout={onSearchLayout}>
-            <SearchInput
-              value={query}
-              onChangeText={setQuery}
-              placeholder={t.kassa.searchPlaceholder}
-            />
-          </View>
+          <SearchInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder={t.kassa.searchPlaceholder}
+          />
 
           <View
             style={{ gap: CONTENT_GAP }}
             onLayout={(event) => {
               const { y, height } = event.nativeEvent.layout;
-              setGradientEnd(Math.round(y + height + HERO_GRADIENT_TAIL));
+              setHeroTop(Math.round(layoutTop + y));
+              setGradientEnd(Math.round(layoutTop + y + height + HERO_GRADIENT_TAIL));
             }}
           >
+            <View onLayout={(event) => setHeaderHeight(Math.round(event.nativeEvent.layout.height))}>
             <PageHeader
               title={t.nav.kassa}
               titleColor={colors.onHero.title}
@@ -293,6 +262,7 @@ function KassaPhone() {
                 </View>
               }
             />
+            </View>
 
             {searching ? null : (
               <KassaHero
@@ -313,8 +283,32 @@ function KassaPhone() {
             searching={searching}
             error={transactions.error?.message ?? null}
           />
-        </Animated.ScrollView>
+        </ElasticScrollView>
       </View>
+      <PhoneTopBar
+        scrollY={scrollY}
+        gradient={{ height: gradientEnd > 0 ? gradientEnd : 0, fade: HERO_GRADIENT_FADE }}
+        passed={headerHeight > 0 ? heroTop + headerHeight : 0}
+      >
+        {(bar) => (
+          <>
+            <View style={{ flex: 1 }}>
+              <SearchInput
+                value={query}
+                onChangeText={setQuery}
+                placeholder={t.kassa.searchPlaceholder}
+                onFocus={bar.onFocus}
+                onBlur={bar.onBlur}
+              />
+            </View>
+            <IconButton
+              icon="options-outline"
+              accessibilityLabel={t.settings.title}
+              onPress={() => router.push('/settings')}
+            />
+          </>
+        )}
+      </PhoneTopBar>
     </View>
   );
 }
@@ -331,12 +325,11 @@ function KassaTablet() {
   const loadMore = useLoadMoreOnScroll(transactions);
   const [rowTop, setRowTop] = useState(0);
   const [summaryHeight, setSummaryHeight] = useState(0);
-  const [fixedOffset] = useState(() => new Animated.Value(0));
   const gradientEnd = rowTop > 0 && summaryHeight > 0 ? rowTop + summaryHeight : 0;
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollGradient scrollY={fixedOffset} height={gradientEnd} />
+      <ScrollGradient height={gradientEnd} />
       <View
         style={{
           flex: 1,
@@ -362,7 +355,7 @@ function KassaTablet() {
           style={{ flex: 1, flexDirection: 'row', gap: 24 }}
           onLayout={(event) => setRowTop(Math.round(event.nativeEvent.layout.y))}
         >
-          <ScrollView
+          <ElasticScrollView
             style={{ flex: 5 }}
             {...refresh}
             showsVerticalScrollIndicator={false}
@@ -378,9 +371,9 @@ function KassaTablet() {
               />
             </View>
             <KassaAddChoices />
-          </ScrollView>
+          </ElasticScrollView>
 
-          <ScrollView
+          <ElasticScrollView
             style={{ flex: 7 }}
             {...refresh}
             {...loadMore}
@@ -398,7 +391,7 @@ function KassaTablet() {
               searching={searching}
               error={transactions.error?.message ?? null}
             />
-          </ScrollView>
+          </ElasticScrollView>
         </View>
       </View>
     </View>

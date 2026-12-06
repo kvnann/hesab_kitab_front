@@ -227,13 +227,8 @@ export const az = {
     balances: 'Balanslar',
     noResults: 'Bu ada uyğun şəxs tapılmadı',
     empty: 'Hələ şəxs yoxdur — əməliyyat yaradanda avtomatik əlavə olunur',
-    swipeHint: 'Balansı sıfırlamaq üçün sola sürüşdürün; balansı sıfır olan şəxsi silə bilərsiniz',
+    swipeHint: 'Balansı sıfır olan şəxsi silmək üçün sola sürüşdürün',
     selectContact: 'Ətraflı baxmaq üçün şəxs seçin',
-    reset: 'Sıfırla',
-    resetTitle: 'Balansı sıfırla',
-    resetMessage: (name: string, amount: string) =>
-      `${name} ilə ${amount} balans sıfırlanacaq. Bunun üçün bugünkü tarixə yeni əməliyyat yaradılacaq. Davam edilsin?`,
-    resetDescription: 'Bu transaksiya avtomatik yaradıldı çünki siz hesabı sıfırladınız.',
     deleteTitle: 'Kontaktı sil',
     deleteMessage:
       'Kontaktın məlumatları və borc əməliyyatları silinəcək. Kassadan keçən əməliyyatlar kassada qalacaq.',

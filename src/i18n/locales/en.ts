@@ -219,13 +219,8 @@ export const en: Translations = {
     balances: 'Balances',
     noResults: 'No one matches this name',
     empty: 'No people yet — they are added automatically when you create a transaction',
-    swipeHint: 'Swipe left to reset a balance; people with a zero balance can be deleted',
+    swipeHint: 'Swipe left to delete a person with a zero balance',
     selectContact: 'Select a person to see their details',
-    reset: 'Reset',
-    resetTitle: 'Reset balance',
-    resetMessage: (name, amount) =>
-      `The ${amount} balance with ${name} will be reset. A new transaction dated today will be created for this. Continue?`,
-    resetDescription: 'This transaction was created automatically because you reset the balance.',
     deleteTitle: 'Delete contact',
     deleteMessage:
       'The contact and its debt transactions will be deleted. Transactions that went through Kassa stay in Kassa.',

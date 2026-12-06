@@ -1,5 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
+import { ElasticScrollView } from '../../../../src/components/elasticScrollView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackButton, LoadingView } from '../../../../src/components/ui';
 import { ContactDetailView } from '../../../../src/features/components';
@@ -30,7 +31,7 @@ export default function ContactScreen() {
     <View
       style={{ flex: 1, paddingTop: insets.top }}
     >
-      <ScrollView
+      <ElasticScrollView
         style={{ flex: 1 }}
         {...refresh}
         {...loadMore}
@@ -64,7 +65,7 @@ export default function ContactScreen() {
           drafts={<ContactDraftSection name={contact.data.name} />}
         />
       )}
-      </ScrollView>
+      </ElasticScrollView>
     </View>
     </ScreenBackground>
   );

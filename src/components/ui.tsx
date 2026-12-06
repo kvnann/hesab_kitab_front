@@ -408,10 +408,14 @@ export function SearchInput({
   value,
   onChangeText,
   placeholder,
+  onFocus,
+  onBlur,
 }: {
   value: string;
   onChangeText: (value: string) => void;
   placeholder: string;
+  onFocus?: () => void;
+  onBlur?: () => void;
 }) {
   const { colors, scale } = useTheme();
   const { t } = useI18n();
@@ -429,6 +433,8 @@ export function SearchInput({
         autoCapitalize="none"
         returnKeyType="search"
         clearButtonMode="never"
+        onFocus={onFocus}
+        onBlur={onBlur}
         style={styles.searchInput}
       />
       {value.length > 0 ? (

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Keyboard, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { CreateWagonBody } from '../../api/endpoints';
@@ -76,6 +76,7 @@ export function WagonWizard({
   const [fields, set] = useWagonFields(() => fieldsFrom(wagon, draftBody));
   const [step, setStep] = useState<WagonStep>(startsOnReview ? 'review' : 'number');
   const [returnToReview, setReturnToReview] = useState(startsOnReview);
+  const [focusNote, setFocusNote] = useState(false);
 
   const figures = wagonFigures(fields);
   const steps = stepsFor(fields);
@@ -87,7 +88,8 @@ export function WagonWizard({
       : 'review'
     : previousStep(step, fields);
 
-  function show(next: WagonStep) {
+  function show(next: WagonStep, note = false) {
+    setFocusNote(note);
     if (next === 'review') {
       Keyboard.dismiss();
       setReturnToReview(true);
@@ -183,9 +185,21 @@ export function WagonWizard({
     <ScreenBackground>
       <View style={{ flex: 1 }}>
         <View style={[styles.header, { paddingTop: sheetTop }]}>
-          <Text style={[type.sectionLabel, { textAlign: 'center' }]}>
-            {title}
-          </Text>
+          <View style={styles.titleRow}>
+            <Text style={[type.sectionLabel, { textAlign: 'center' }]}>
+              {title}
+            </Text>
+            {SHOW_CLOSE ? (
+              <PressScale
+                onPress={() => router.back()}
+                haptic
+                accessibilityLabel={t.common.cancel}
+                style={styles.close}
+              >
+                <Ionicons name="close" size={20} color={colors.text.primary} />
+              </PressScale>
+            ) : null}
+          </View>
           {isEdit ? null : (
             <View style={styles.track}>
               <View style={[styles.fill, { width: `${progress * 100}%` }]} />
@@ -212,6 +226,7 @@ export function WagonWizard({
               figures={figures}
               onSubmit={goNext}
               onEdit={show}
+              focusNote={focusNote}
             />
             {isEdit && step === 'review' ? (
               <PressScale
@@ -266,13 +281,15 @@ function StepFields({
   figures,
   onSubmit,
   onEdit,
+  focusNote,
 }: {
   step: WagonStep;
   fields: WagonFields;
   set: SetFields;
   figures: WagonFigures;
   onSubmit: () => void;
-  onEdit: (step: WagonStep) => void;
+  onEdit: (step: WagonStep, note?: boolean) => void;
+  focusNote: boolean;
 }) {
   const { t } = useI18n();
   const [contactFocused, setContactFocused] = useState(false);
@@ -355,6 +372,7 @@ function StepFields({
             unit={CURRENCY_SYMBOL}
             keyboardType="decimal-pad"
             accessibilityLabel={t.wagonForm.customs}
+            autoFocus={!focusNote}
             onSubmit={onSubmit}
           />
           {figures.customs !== null ? (
@@ -369,6 +387,7 @@ function StepFields({
             value={fields.description}
             onChangeText={(text) => set({ description: text })}
             placeholder={t.common.notePlaceholder}
+            autoFocus={focusNote}
             onSubmit={onSubmit}
           />
         </View>
@@ -390,7 +409,13 @@ function sideDetail(volume: number | null, price: number | null): string | undef
   return `${formatNumber(volume)} m³ × ${formatNumber(price)} ${CURRENCY_SYMBOL}`;
 }
 
-type ReviewItem = { label: string; value: string; detail?: string; step: WagonStep };
+type ReviewItem = {
+  label: string;
+  value: string;
+  detail?: string;
+  step: WagonStep;
+  note?: boolean;
+};
 
 function Review({
   fields,
@@ -399,7 +424,7 @@ function Review({
 }: {
   fields: WagonFields;
   figures: WagonFigures;
-  onEdit: (step: WagonStep) => void;
+  onEdit: (step: WagonStep, note?: boolean) => void;
 }) {
   const { colors, type } = useTheme();
   const { t } = useI18n();
@@ -462,7 +487,7 @@ function Review({
               : undefined,
           step: 'extra',
         },
-        { label: t.wagonForm.reviewNote, value: note || none, step: 'extra' },
+        { label: t.wagonForm.reviewNote, value: note || none, step: 'extra', note: true },
       ],
     },
   ];
@@ -485,7 +510,7 @@ function Review({
           {group.items.map((item, index) => (
             <View key={item.label}>
               {index === 0 ? null : <Hairline />}
-              <ReviewRow item={item} muted={item.value === none} onPress={() => onEdit(item.step)} />
+              <ReviewRow item={item} muted={item.value === none} onPress={() => onEdit(item.step, item.note)} />
             </View>
           ))}
         </GlassCard>
@@ -526,8 +551,22 @@ function ReviewRow({
   );
 }
 
+const SHOW_CLOSE = Platform.OS === 'android';
+const CLOSE_SIZE = 40;
+
 const createStyles = (colors: Palette) =>
   StyleSheet.create({
+    titleRow: { minHeight: CLOSE_SIZE, justifyContent: 'center' },
+    close: {
+      position: 'absolute',
+      right: 0,
+      width: CLOSE_SIZE,
+      height: CLOSE_SIZE,
+      borderRadius: CLOSE_SIZE / 2,
+      backgroundColor: colors.surface.glassStrong,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     header: {
       paddingHorizontal: layout.screenPadding,
       gap: 14,

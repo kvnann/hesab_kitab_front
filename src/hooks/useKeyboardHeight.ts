@@ -1,19 +1,24 @@
 import { useEffect, useState } from 'react';
 import { Keyboard, LayoutAnimation, Platform } from 'react-native';
 
+const ANDROID_DURATION = 180;
+
 export function useKeyboardHeight(): number {
   const [height, setHeight] = useState(0);
   useEffect(() => {
-    if (Platform.OS !== 'ios') return;
+    const ios = Platform.OS === 'ios';
     const animate = (duration: number) => {
-      if (duration > 0) LayoutAnimation.configureNext(LayoutAnimation.create(duration, 'keyboard'));
+      if (duration <= 0) return;
+      LayoutAnimation.configureNext(
+        LayoutAnimation.create(duration, ios ? 'keyboard' : 'easeInEaseOut'),
+      );
     };
-    const show = Keyboard.addListener('keyboardWillShow', (event) => {
-      animate(event.duration);
+    const show = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (event) => {
+      animate(ios ? event.duration : ANDROID_DURATION);
       setHeight(event.endCoordinates.height);
     });
-    const hide = Keyboard.addListener('keyboardWillHide', (event) => {
-      animate(event.duration);
+    const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', (event) => {
+      animate(ios ? event.duration : ANDROID_DURATION);
       setHeight(0);
     });
     return () => {

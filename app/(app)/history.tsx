@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ElasticScrollView } from '../../src/components/elasticScrollView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { DaySummary } from '../../src/api/types';
 import {
@@ -135,7 +136,7 @@ function HistoryPhone() {
     <View
       style={{ flex: 1, paddingTop: insets.top }}
     >
-      <ScrollView
+      <ElasticScrollView
         style={{ flex: 1 }}
         {...refresh}
         contentContainerStyle={{
@@ -177,7 +178,7 @@ function HistoryPhone() {
           ))}
         </>
       )}
-      </ScrollView>
+      </ElasticScrollView>
     </View>
     </ScreenBackground>
   );
@@ -220,7 +221,7 @@ function HistoryTablet() {
             onPrevious={goPrevious}
             onNext={goNext}
           />
-          <ScrollView
+          <ElasticScrollView
             showsVerticalScrollIndicator={false}
             style={{ marginTop: 12 }}
             {...refresh}
@@ -248,11 +249,11 @@ function HistoryTablet() {
                 })}
               </Card>
             )}
-          </ScrollView>
+          </ElasticScrollView>
         </View>
 
         <View style={{ flex: 7 }}>
-          <ScrollView
+          <ElasticScrollView
             showsVerticalScrollIndicator={false}
             {...refresh}
             contentContainerStyle={{ flexGrow: 1 }}
@@ -276,7 +277,7 @@ function HistoryTablet() {
                 }
               />
             </Card>
-          </ScrollView>
+          </ElasticScrollView>
         </View>
       </View>
     </View>

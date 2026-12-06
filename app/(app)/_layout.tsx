@@ -37,6 +37,7 @@ export default function AppLayout() {
       <Stack.Screen name="cash-entry" options={{ presentation: 'modal' }} />
       <Stack.Screen name="contact/[id]/info" options={{ presentation: 'modal' }} />
       <Stack.Screen name="drafts" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="wagon-archive" options={{ presentation: 'modal' }} />
     </Stack>
   );
 }

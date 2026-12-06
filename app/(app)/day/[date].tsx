@@ -1,5 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { ElasticScrollView } from '../../../src/components/elasticScrollView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackButton, CircleButton } from '../../../src/components/ui';
 import { DayDetailView, daySubtitle } from '../../../src/features/components';
@@ -26,7 +27,7 @@ export default function DayScreen() {
     <View
       style={{ flex: 1, paddingTop: insets.top }}
     >
-      <ScrollView
+      <ElasticScrollView
         style={{ flex: 1 }}
         {...refresh}
         contentContainerStyle={{
@@ -57,7 +58,7 @@ export default function DayScreen() {
         />
       </View>
       <DayDetailView date={date} />
-      </ScrollView>
+      </ElasticScrollView>
     </View>
     </ScreenBackground>
   );

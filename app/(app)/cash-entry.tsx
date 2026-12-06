@@ -11,6 +11,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { CaretEndInput } from '../../src/components/caretEndInput';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Card,
@@ -138,7 +139,7 @@ export default function CashEntryScreen() {
           <Text style={type.secondary}>{t.common.amount}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 6 }}>
             <Text style={[styles.amountText, { color: tone }]}>{sign}</Text>
-            <TextInput
+            <CaretEndInput
               value={amountText}
               onChangeText={setAmountText}
               keyboardType="decimal-pad"

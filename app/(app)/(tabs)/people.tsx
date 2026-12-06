@@ -1,7 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ElasticScrollView } from '../../../src/components/elasticScrollView';
+import { useUnderStatusBarScroll } from '../../../src/hooks/useUnderStatusBarScroll';
+import { PhoneTopBar } from '../../../src/components/phoneTopBar';
 import { ScrollGradient } from '../../../src/components/scrollGradient';
 import { SwipeableRow } from '../../../src/components/swipeableRow';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,6 +14,7 @@ import {
   DetailPlaceholder,
   EmptyText,
   HeaderPill,
+  IconButton,
   LoadingView,
   PageHeader,
   SearchInput,
@@ -30,7 +34,6 @@ import {
   useContactTransactions,
   useContacts,
   useContactsSummary,
-  useCreateTransaction,
   useDeleteContact,
 } from '../../../src/features/queries';
 import { useIsTablet } from '../../../src/hooks/useIsTablet';
@@ -40,7 +43,6 @@ import { useLoadMoreOnScroll } from '../../../src/features/loadMore';
 import { usePullToRefresh } from '../../../src/features/refresh';
 import { groupByInitial, searchByText } from '../../../src/utils/search';
 import { confirmAction } from '../../../src/utils/confirm';
-import { todayIso } from '../../../src/utils/date';
 import { formatAmount } from '../../../src/utils/format';
 import { useTheme } from '../../../src/theme/theme';
 import type { Palette } from '../../../src/theme/palettes';
@@ -50,27 +52,7 @@ import { requireOnline } from '../../../src/offline/network';
 
 function useContactActions() {
   const { t } = useI18n();
-  const createTransaction = useCreateTransaction();
   const deleteContact = useDeleteContact();
-
-  function zero(contact: Contact) {
-    if (contact.owesUs === 0 || !requireOnline()) return;
-    confirmAction({
-      title: t.people.resetTitle,
-      message: t.people.resetMessage(contact.name, formatAmount(contact.owesUs)),
-      confirmLabel: t.people.reset,
-      cancelLabel: t.common.cancel,
-      onConfirm: () =>
-        createTransaction.mutate({
-          type: contact.owesUs > 0 ? 'income' : 'expense',
-          amount: Math.abs(contact.owesUs),
-          date: todayIso(),
-          contactId: contact.id,
-          description: t.people.resetDescription,
-          affectsBalance: true,
-        }),
-    });
-  }
 
   function remove(contact: Contact) {
     if (!requireOnline()) return;
@@ -83,71 +65,59 @@ function useContactActions() {
     });
   }
 
-  return { zero, remove };
+  return { remove };
 }
 
 function SwipeableContactRow({
   contact,
   selected = false,
   onPress,
-  onZero,
   onDelete,
 }: {
   contact: Contact;
   selected?: boolean;
   onPress?: () => void;
-  onZero: (contact: Contact) => void;
   onDelete: (contact: Contact) => void;
 }) {
   const { colors } = useTheme();
   const { t } = useI18n();
   const row = useGroupRowStyles();
-  const settled = contact.owesUs === 0;
+  const content = (
+    <Pressable
+      onPress={onPress}
+      accessibilityState={{ selected }}
+      style={({ pressed }) => [
+        row.row,
+        selected && { backgroundColor: colors.accent.limeSoft },
+        pressed && row.pressed,
+      ]}
+    >
+      <ContactListRow
+        contact={contact}
+        pending={<ContactPending name={contact.name} balance={contact.owesUs} />}
+      />
+    </Pressable>
+  );
+  if (contact.owesUs !== 0) return content;
   return (
     <SwipeableRow
       overshootFriction={8}
       rightActions={() => (
         <View style={row.swipeActions}>
-          {settled ? (
-            <Pressable
-              style={[row.swipeAction, { backgroundColor: colors.semantic.negativeSoft }]}
-              accessibilityLabel={t.people.deleteTitle}
-              onPress={() => onDelete(contact)}
-            >
-              <Ionicons name="trash-outline" size={20} color={colors.semantic.negative} />
-              <Text style={[row.swipeActionText, { color: colors.semantic.negative }]}>
-                {t.common.delete}
-              </Text>
-            </Pressable>
-          ) : (
-            <Pressable
-              style={[row.swipeAction, { backgroundColor: colors.surface.glassStrong }]}
-              accessibilityLabel={t.people.resetTitle}
-              onPress={() => onZero(contact)}
-            >
-              <Ionicons name="refresh-outline" size={20} color={colors.text.primary} />
-              <Text style={[row.swipeActionText, { color: colors.text.primary }]}>
-                {t.people.reset}
-              </Text>
-            </Pressable>
-          )}
+          <Pressable
+            style={[row.swipeAction, { backgroundColor: colors.semantic.negativeSoft }]}
+            accessibilityLabel={t.people.deleteTitle}
+            onPress={() => onDelete(contact)}
+          >
+            <Ionicons name="trash-outline" size={20} color={colors.semantic.negative} />
+            <Text style={[row.swipeActionText, { color: colors.semantic.negative }]}>
+              {t.common.delete}
+            </Text>
+          </Pressable>
         </View>
       )}
     >
-      <Pressable
-        onPress={onPress}
-        accessibilityState={{ selected }}
-        style={({ pressed }) => [
-          row.row,
-          selected && { backgroundColor: colors.accent.limeSoft },
-          pressed && row.pressed,
-        ]}
-      >
-        <ContactListRow
-          contact={contact}
-          pending={<ContactPending name={contact.name} balance={contact.owesUs} />}
-        />
-      </Pressable>
+      {content}
     </SwipeableRow>
   );
 }
@@ -157,14 +127,12 @@ function ContactGroups({
   searching,
   selectedId = null,
   onPress,
-  onZero,
   onDelete,
 }: {
   contacts: Contact[];
   searching: boolean;
   selectedId?: string | null;
   onPress: (contact: Contact) => void;
-  onZero: (contact: Contact) => void;
   onDelete: (contact: Contact) => void;
 }) {
   function renderRow(contact: Contact) {
@@ -174,7 +142,6 @@ function ContactGroups({
         contact={contact}
         selected={contact.id === selectedId}
         onPress={() => onPress(contact)}
-        onZero={onZero}
         onDelete={onDelete}
       />
     );
@@ -267,28 +234,26 @@ function PeoplePhone() {
   const insets = useSafeAreaInsets();
   const { contacts, summary, list, total, query, setQuery } = usePeopleData();
   const actions = useContactActions();
-  const refresh = usePullToRefresh();
+  const refresh = usePullToRefresh(insets.top);
   const [gradientEnd, setGradientEnd] = useState(0);
-  const [scrollY] = useState(() => new Animated.Value(0));
-  const onScroll = Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
-    useNativeDriver: true,
-  });
+  const { scrollRef, scrollY, contentTop, layoutTop, scrollProps } = useUnderStatusBarScroll();
 
   return (
     <View style={{ flex: 1 }}>
       <ScrollGradient
         scrollY={scrollY}
-        height={gradientEnd > 0 ? insets.top + gradientEnd : 0}
+        height={gradientEnd > 0 ? gradientEnd : 0}
         fade={GRADIENT_FADE}
       />
-      <View style={{ flex: 1, paddingTop: insets.top }}>
-        <Animated.ScrollView
+      <View style={{ flex: 1 }}>
+        <ElasticScrollView
           style={{ flex: 1 }}
           {...refresh}
-          onScroll={onScroll}
+          scrollRef={scrollRef}
+          {...scrollProps}
           scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, { paddingTop: contentTop + 12 }]}
         >
           <PageHeader title={t.nav.people} titleColor={colors.onHero.title} />
 
@@ -302,7 +267,7 @@ function PeoplePhone() {
             style={styles.searchRow}
             onLayout={(event) => {
               const { y, height } = event.nativeEvent.layout;
-              setGradientEnd(Math.round(y + height + GRADIENT_TAIL));
+              setGradientEnd(Math.round(layoutTop + y + height + GRADIENT_TAIL));
             }}
           >
             <View style={{ flex: 1 }}>
@@ -344,7 +309,6 @@ function PeoplePhone() {
               contacts={list}
               searching={query.trim().length > 0}
               onPress={(contact) => router.push(`/contact/${contact.id}`)}
-              onZero={actions.zero}
               onDelete={actions.remove}
             />
           )}
@@ -352,8 +316,32 @@ function PeoplePhone() {
           <Text style={styles.hint}>
             {t.people.swipeHint}
           </Text>
-        </Animated.ScrollView>
+        </ElasticScrollView>
       </View>
+      <PhoneTopBar
+        scrollY={scrollY}
+        gradient={{ height: gradientEnd > 0 ? gradientEnd : 0, fade: GRADIENT_FADE }}
+        passed={gradientEnd > 0 ? gradientEnd - GRADIENT_TAIL : 0}
+      >
+        {(bar) => (
+          <>
+            <View style={{ flex: 1 }}>
+              <SearchInput
+                value={query}
+                onChangeText={setQuery}
+                placeholder={t.people.searchPlaceholder}
+                onFocus={bar.onFocus}
+                onBlur={bar.onBlur}
+              />
+            </View>
+            <IconButton
+              icon="add"
+              accessibilityLabel={t.operation.newTitle}
+              onPress={() => router.push('/new-operation')}
+            />
+          </>
+        )}
+      </PhoneTopBar>
     </View>
   );
 }
@@ -373,12 +361,10 @@ function PeopleTablet() {
   const loadMore = useLoadMoreOnScroll(transactions);
   const [gradientEnd, setGradientEnd] = useState(0);
   const [topHeight, setTopHeight] = useState(0);
-  const [fixedOffset] = useState(() => new Animated.Value(0));
 
   return (
     <View style={{ flex: 1 }}>
       <ScrollGradient
-        scrollY={fixedOffset}
         height={gradientEnd > 0 && topHeight > 0 ? gradientEnd + topHeight : 0}
       />
       <View
@@ -413,7 +399,7 @@ function PeopleTablet() {
           onLayout={(event) => setGradientEnd(Math.round(event.nativeEvent.layout.y))}
         >
           <View style={{ flex: 11, gap: spacing.cardGap }}>
-            <ScrollView
+            <ElasticScrollView
               showsVerticalScrollIndicator={false}
               {...refresh}
               contentContainerStyle={{ gap: spacing.cardGap, paddingBottom: 24, flexGrow: 1 }}
@@ -436,15 +422,14 @@ function PeopleTablet() {
                   searching={query.trim().length > 0}
                   selectedId={selected?.id ?? null}
                   onPress={(contact) => setSelectedId(contact.id)}
-                  onZero={actions.zero}
                   onDelete={actions.remove}
                 />
               )}
-            </ScrollView>
+            </ElasticScrollView>
           </View>
 
           <View style={{ flex: 13 }}>
-            <ScrollView
+            <ElasticScrollView
               showsVerticalScrollIndicator={false}
               {...refresh}
               {...loadMore}
@@ -475,7 +460,7 @@ function PeopleTablet() {
               ) : (
                 <DetailPlaceholder icon="people-outline" text={t.people.selectContact} />
               )}
-            </ScrollView>
+            </ElasticScrollView>
           </View>
         </View>
       </View>

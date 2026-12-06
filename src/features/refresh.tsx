@@ -1,9 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
-import { Platform, RefreshControl } from 'react-native';
+import { Platform } from 'react-native';
+import { RefreshControl } from 'react-native-gesture-handler';
 import { useTheme } from '../theme/theme';
 
-export function usePullToRefresh() {
+export function usePullToRefresh(topInset = 0) {
   const queryClient = useQueryClient();
   const { colors } = useTheme();
   const [refreshing, setRefreshing] = useState(false);
@@ -23,11 +24,11 @@ export function usePullToRefresh() {
         tintColor={colors.accent.lime}
         colors={[colors.accent.lime]}
         progressBackgroundColor={colors.bg.base}
+        progressViewOffset={Platform.OS === 'android' ? topInset + 24 : undefined}
       />
     ),
     overScrollMode: 'always' as const,
     alwaysBounceVertical: true,
     contentInsetAdjustmentBehavior: 'never' as const,
-    progressViewOffset: Platform.OS === 'android' ? 24 : undefined,
   };
 }
