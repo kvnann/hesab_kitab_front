@@ -59,7 +59,20 @@
       [
         "expo-localization",
         {
-          "supportedLocales": ["az", "en", "ru"]
+          "supportedLocales": [
+            "az",
+            "en",
+            "ru"
+          ]
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
+          }
         }
       ]
     ],
